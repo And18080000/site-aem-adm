@@ -1,0 +1,2118 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Painel de Administração | A&M Produções</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { 
+            background-color: #1f2937; 
+            color: #f9fafb; 
+            font-family: 'Inter', sans-serif; 
+        }
+        .card { 
+            background-color: #374151; 
+            border-radius: 0.5rem; 
+            padding: 1.5rem; 
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.2); 
+        }
+        input[type="text"], input[type="url"], input[type="number"], textarea { 
+            background-color: #1f2937; 
+            color: #f9fafb; 
+            border: 1px solid #4b5563; 
+            border-radius: 0.375rem; 
+            padding: 0.5rem; 
+            width: 100%; 
+            transition: border-color 0.2s;
+        }
+        input[type="text"]:focus, input[type="url"]:focus, input[type="number"]:focus, textarea:focus {
+            border-color: #3b82f6;
+            outline: none;
+        }
+        select { 
+            background-color: #1f2937; 
+            color: #f9fafb; 
+            border: 1px solid #4b5563; 
+            border-radius: 0.375rem; 
+            padding: 0.5rem; 
+            width: 100%; 
+        }
+        .btn-base {
+            padding: 0.5rem 1rem; 
+            border-radius: 0.375rem; 
+            transition: all 0.2s;
+            font-weight: 600;
+        }
+        .btn-primary { 
+            background-color: #3b82f6; 
+            color: white; 
+        }
+        .btn-primary:hover { 
+            background-color: #2563eb; 
+            box-shadow: 0 4px 10px rgba(59, 130, 246, 0.4);
+        }
+        .btn-danger { 
+            background-color: #ef4444; 
+            color: white; 
+        }
+        .btn-danger:hover { 
+            background-color: #dc2626; 
+        }
+        .admin-section { 
+            margin-bottom: 2.5rem; 
+            padding-bottom: 1.5rem; 
+            border-bottom: 1px solid #4b5563; 
+        }
+        .image-preview { 
+            max-width: 100%;
+            max-height: 100px; 
+            width: auto;
+            height: auto;
+            object-fit: contain;
+            border-radius: 0.25rem;
+        }
+        .logo-preview-container {
+            height: 80px;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: #1f2937;
+            border-radius: 0.375rem;
+            border: 1px dashed #4b5563;
+            margin-top: 0.5rem;
+        }
+        .logo-preview {
+            max-width: 90%;
+            max-height: 70px;
+            filter: none;
+        }
+        .logo-preview.invert {
+            filter: invert(100%);
+        }
+        .logo-preview.grayscale {
+            filter: grayscale(100%);
+        }
+
+        /* --- ESTILOS DRAG-AND-DROP E MARQUEE --- */
+        .video-card-admin, .client-card-admin { /* Aplicado a ambos os tipos de cartão */
+            cursor: grab;
+            transition: box-shadow 0.2s, transform 0.1s;
+        }
+        .video-card-admin:active, .client-card-admin:active {
+            cursor: grabbing;
+        }
+        .dragging {
+            opacity: 0.4;
+            transform: scale(0.98);
+        }
+        .drag-over {
+            box-shadow: 0 0 10px 3px #3b82f6; 
+            border: 2px solid #3b82f6;
+        }
+        
+        @keyframes marquee {
+            from { transform: translateX(0); }
+            to { transform: translateX(calc(-100% - var(--gap))); }
+        }
+        .animate-marquee {
+            animation: marquee var(--duration) linear infinite;
+        }
+        .marquee-container {
+            overflow: hidden;
+            position: relative;
+            width: 100%;
+        }
+        .marquee-wrapper {
+            display: flex;
+            gap: var(--gap);
+            width: fit-content;
+            align-items: center;
+        }
+        .client-marquee-logo {
+            max-height: 48px; 
+            width: auto;
+            object-fit: contain;
+        }
+        .client-marquee-logo.invert {
+            filter: invert(100%);
+        }
+        .client-marquee-logo.grayscale {
+            filter: grayscale(100%);
+        }
+        /* --- FIM ESTILOS MARQUEE --- */
+        
+        /* Estilos do Modal */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background-color: rgba(0, 0, 0, 0.75);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 9000;
+        }
+        /* Ajuste para botões na barra de topo em telas pequenas */
+        @media (max-width: 767px) {
+            .btn-base {
+                 width: 100%; /* Força os botões da barra superior a serem full width */
+            }
+        }
+    </style>
+</head>
+<body class="p-4 sm:p-8">
+
+    <div class="max-w-7xl mx-auto">
+        <h1 class="text-3xl sm:text-4xl font-bold mb-6 text-blue-400">Dashboard de Administração</h1>
+        <p class="text-gray-400 mb-8">Gerencie todo o conteúdo dinâmico do site A&M Produções. As alterações são salvas automaticamente (exceto em listas CRUD).</p>
+        
+        <!-- BARRA DE STATUS E AÇÕES (Stack em Mobile, Grid em Desktop) -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-10">
+            <div class="card flex justify-between items-center p-4">
+                <span class="text-sm sm:text-base font-semibold">Status do Firebase:</span>
+                <span id="firebaseStatus" class="font-bold text-yellow-500">Conectando...</span>
+            </div>
+            <div class="md:col-span-2 space-y-4">
+                <!-- Botão Cloudinary -->
+                <a href="https://console.cloudinary.com/console/welcome" target="_blank" class="btn-primary flex items-center justify-center p-4 btn-base">
+                    <i class="fas fa-cloud-upload-alt mr-2"></i> Cloudinary (Gerenciar Mídias)
+                </a>
+                
+                <!-- Credenciais Cloudinary (Adicionado) -->
+                <div class="card p-4 text-xs bg-gray-800 border border-red-500/50">
+                    <h4 class="font-bold text-red-400 mb-2">Credenciais de Acesso ao Cloudinary:</h4>
+                    <p class="text-gray-300"><strong>E-mail:</strong> and019henri@gmail.com</p>
+                    <p class="text-gray-300 mb-2"><strong>Senha:</strong> <span id="cloudinaryPassword">14089618</span> 
+                        <button onclick="togglePassword('cloudinaryPassword', this)" class="ml-2 text-blue-400 hover:text-blue-200">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                    </p>
+                    <p class="text-yellow-400 text-xs italic">
+                        ⚠️ ATENÇÃO: Se a senha estiver incorreta, solicite contato com o criador.
+                    </p>
+                    <button onclick="showChangePasswordInfo()" class="btn-base bg-gray-700 hover:bg-gray-600 text-white mt-2 w-full text-xs">
+                        <i class="fas fa-key mr-2"></i> Trocar Senha do Cloudinary (Info)
+                    </button>
+                </div>
+
+                <!-- Botão Ver Site ao Vivo (Link Atualizado) -->
+                <a href="https://www.aemproducoes.com.br" target="_blank" class="flex items-center justify-center p-4 btn-base bg-green-600 hover:bg-green-700">
+                    <i class="fas fa-external-link-alt mr-2"></i> Ver Site ao Vivo
+                </a>
+            </div>
+        </div>
+
+        <!-- Conteúdo Estático Global e Configurações de Links -->
+        <div class="admin-section">
+            <h2 class="text-xl sm:text-2xl font-bold mb-4">Configurações Globais (Textos e Mídias Principais)</h2>
+            <div id="autosaveStatusGlobal" class="text-sm text-green-500 font-semibold mb-2" style="height: 1.25rem;"></div>
+            <p class="text-gray-400 text-sm mb-4">Essas configurações afetam globalmente o cabeçalho, rodapé, visibilidade de seções e links de contato do site principal.</p>
+            <!-- Formulário Config (Stack em Mobile) -->
+            <div id="globalConfigForm" class="card grid grid-cols-1 md:grid-cols-2 gap-4">
+                
+                <!-- HOME VIDEO -->
+                <h3 class="md:col-span-2 text-lg sm:text-xl font-semibold mb-2 text-blue-300">Vídeo de Fundo Home</h3>
+                <label class="block md:col-span-2">
+                    <span class="text-gray-400">Link do Vídeo Principal (Home - Fundo)</span>
+                    <input type="url" id="home_video_url" data-field="home_video_url">
+                </label>
+                <!-- NOVO CAMPO: SEGUNDO DE INÍCIO -->
+                <label class="block md:col-span-2">
+                    <span class="text-gray-400">Tempo de Início do Vídeo (em segundos)</span>
+                    <input type="number" id="home_video_start_time" data-field="home_video_start_time" value="0" min="0">
+                    <p class="text-xs text-gray-500 mt-1">Defina em que segundo o vídeo de fundo deve começar a ser reproduzido.</p>
+                </label>
+
+                <!-- PRÉVIA HOME VIDEO -->
+                <div id="homeVideoPreviewContainer" class="md:col-span-2 mt-2 aspect-video bg-black flex items-center justify-center rounded-lg border border-gray-700 overflow-hidden">
+                    <p class="text-gray-500 text-sm">Prévia do Vídeo Principal (Home)</p>
+                </div>
+                
+                <!-- MAIN PORTFOLIO VIDEO -->
+                <h3 class="md:col-span-2 text-lg sm:text-xl font-semibold mb-2 mt-4 text-blue-300">Vídeo de Destaque (Portfólio)</h3>
+                <label class="block md:col-span-2">
+                    <span class="text-gray-400">Link do Vídeo Principal (Portfólio)</span>
+                    <input type="url" id="main_portfolio_video_url" data-field="main_portfolio_video_url">
+                    <!-- PRÉVIA MAIN PORTFOLIO VIDEO -->
+                    <div id="mainPortfolioVideoPreviewContainer" class="mt-2 aspect-video bg-black flex items-center justify-center rounded-lg border border-gray-700 overflow-hidden">
+                        <p class="text-gray-500 text-sm">Prévia do Vídeo Destaque Portfólio</p>
+                    </div>
+                </label>
+
+                <h3 class="md:col-span-2 text-lg sm:text-xl font-semibold mb-2 mt-4 text-blue-300">Visibilidade das Seções</h3>
+                <p class="md:col-span-2 text-gray-400 text-sm mb-4">Marque/desmarque para controlar quais seções aparecem no site ao vivo.</p>
+                
+                <div id="sectionToggles" class="md:col-span-2 grid grid-cols-2 sm:grid-cols-4 gap-4">
+                    
+                    <div class="flex items-center space-x-2">
+                        <input type="checkbox" id="is_home_active" data-field="is_home_active" class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-600 rounded">
+                        <label for="is_home_active" class="text-gray-300">Home</label>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <input type="checkbox" id="is_about_active" data-field="is_about_active" class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-600 rounded">
+                        <label for="is_about_active" class="text-gray-300">Sobre Nós</label>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <input type="checkbox" id="is_portfolio_active" data-field="is_portfolio_active" class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-600 rounded">
+                        <label for="is_portfolio_active" class="text-gray-300">Portfólio</label>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <input type="checkbox" id="is_services_active" data-field="is_services_active" class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-600 rounded">
+                        <label for="is_services_active" class="text-gray-300">Serviços</label>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <input type="checkbox" id="is_testimonials_active" data-field="is_testimonials_active" class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-600 rounded">
+                        <label for="is_testimonials_active" class="text-gray-300">Depoimentos</label>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <input type="checkbox" id="is_clients_active" data-field="is_clients_active" class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-600 rounded">
+                        <label for="is_clients_active" class="text-gray-300">Clientes</label>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <input type="checkbox" id="is_contact_active" data-field="is_contact_active" class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-600 rounded">
+                        <label for="is_contact_active" class="text-gray-300">Orçamento/Contato</label>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <input type="checkbox" id="is_schedule_active" data-field="is_schedule_active" class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-600 rounded">
+                        <label for="is_schedule_active" class="text-gray-300">Agendamento</label>
+                    </div>
+
+                </div>
+                
+                
+                <h3 class="md:col-span-2 text-lg sm:text-xl font-semibold mb-2 mt-4 text-blue-300">Textos de Título</h3>
+                <!-- HOME TEXTS -->
+                <label class="block">
+                    <span class="text-gray-400">Título Principal (Home)</span>
+                    <input type="text" id="home_title" data-field="home_title">
+                </label>
+                <label class="block">
+                    <span class="text-gray-400">Subtítulo Principal (Home)</span>
+                    <input type="text" id="home_subtitle" data-field="home_subtitle">
+                </label>
+                <!-- CLIENTS TITLE (NEW) -->
+                <label class="block md:col-span-2">
+                    <span class="text-gray-400">Título da Seção de Clientes (Totalmente Editável)</span>
+                    <input type="text" id="clients_title" data-field="clients_title">
+                </label>
+                
+                <h3 class="md:col-span-2 text-lg sm:text-xl font-semibold mb-2 mt-4 text-blue-300">Mídias e Identidade</h3>
+                <!-- LOGO IMAGE -->
+                <label class="block md:col-span-2">
+                    <span class="text-gray-400">Link do Logo (Nav/Footer)</span>
+                    <input type="url" id="logo_url" data-field="logo_url">
+                    <div class="mt-2 p-2 bg-gray-800 rounded-lg border border-gray-700 flex items-center justify-center" style="min-height: 60px;">
+                        <img id="logoPreview" src="" alt="Prévia do Logo" class="image-preview">
+                        <p id="logoPlaceholder" class="text-gray-500 text-sm mt-1" style="display: none;">Prévia do Logo</p>
+                    </div>
+                </label>
+
+                <h3 class="md:col-span-2 text-lg sm:text-xl font-semibold mb-2 mt-4 text-blue-300">Contatos e Agendamento</h3>
+                <!-- CONTACT & SCHEDULE -->
+                <label class="block">
+                    <span class="text-gray-400">Número WhatsApp (Ex: 5519993252814)</span>
+                    <input type="text" id="whatsapp_number" data-field="whatsapp_number">
+                </label>
+                <label class="block">
+                    <span class="text-gray-400">Link da Página de Agendamento (URL)</span>
+                    <input type="url" id="schedule_url" data-field="schedule_url">
+                </label>
+                <label class="block md:col-span-2">
+                    <span class="text-gray-400">E-mail Principal</span>
+                    <input type="text" id="email" data-field="email">
+                </label>
+                
+                <div class="md:col-span-2 mt-4">
+                    <button type="button" onclick="saveGlobalConfig()" class="btn-primary btn-base w-full">
+                        <i class="fas fa-save mr-2"></i> Salvar Configurações Globais (Manual)
+                    </button>
+                </div>
+
+            </div>
+        </div>
+        
+        <!-- Seção "Sobre Nós" -->
+        <div class="admin-section">
+            <h2 class="text-xl sm:text-2xl font-bold mb-4">Seção Sobre Nós</h2>
+            <p class="text-gray-400 text-sm mb-4">Edite os textos principais e a imagem de destaque da seção "Sobre Nós" no site.</p>
+            <div id="autosaveStatusAbout" class="text-sm text-green-500 font-semibold mb-2" style="height: 1.25rem;"></div>
+            <!-- Formulário Sobre Nós (Stack em Mobile) -->
+            <div id="aboutConfigForm" class="card grid grid-cols-1 md:grid-cols-2 gap-4">
+                <label class="block md:col-span-2">
+                    <span class="text-gray-400">Título (Sobre Nós)</span>
+                    <input type="text" id="about_title" data-field="about_title">
+                </label>
+                <label class="block md:col-span-2">
+                    <span class="text-gray-400">Parágrafo 1</span>
+                    <textarea id="about_p1" data-field="about_p1" rows="3"></textarea>
+                </label>
+                <label class="block md:col-span-2">
+                    <span class="text-gray-400">Parágrafo 2</span>
+                    <textarea id="about_p2" data-field="about_p2" rows="3"></textarea>
+                </label>
+                <label class="block md:col-span-2">
+                    <span class="text-gray-400">Imagem de Destaque (URL)</span>
+                    <input type="url" id="about_image_url" data-field="about_image_url">
+                    <div class="mt-2 p-2 bg-gray-800 rounded-lg border border-gray-700 flex items-center justify-center" style="min-height: 100px;">
+                        <img id="aboutImagePreview" src="" alt="Prévia Imagem Sobre Nós" class="image-preview">
+                        <p id="aboutImagePreviewPlaceholder" class="text-gray-500 text-sm mt-1" style="display: none;">Prévia Imagem Destaque</p>
+                    </div>
+                </label>
+                
+                <div class="md:col-span-2 mt-4">
+                    <button type="button" onclick="saveAboutConfig()" class="btn-primary btn-base w-full">
+                        <i class="fas fa-save mr-2"></i> Salvar Configurações Sobre Nós (Manual)
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Seção "Serviços" (CRUD) -->
+        <div class="admin-section">
+            <h2 class="text-xl sm:text-2xl font-bold mb-4">Gerenciar Serviços</h2>
+            <p class="text-gray-400 text-sm mb-4">Gerencie a lista de serviços que aparecem na seção "Serviços" e no formulário de contato. O ícone pode ser selecionado, digitado manualmente (Font Awesome) ou ser uma URL de imagem.</p>
+            <div id="servicesList" class="space-y-4 mb-6">
+                <!-- Lista de serviços será preenchida aqui -->
+                <p class="text-gray-500">Carregando serviços...</p>
+            </div>
+            
+            <h3 class="text-lg sm:text-xl font-semibold mb-3 text-blue-300">Adicionar Novo Serviço</h3>
+            <form id="newServiceForm" class="card grid grid-cols-1 md:grid-cols-3 gap-4" onsubmit="event.preventDefault(); addService();">
+                <label class="block">
+                    <span class="text-gray-400">Nome do Serviço</span>
+                    <input type="text" id="new_service_name" placeholder="Ex: Reels" required>
+                </label>
+                
+                <!-- NOVO: Grupo de Seleção de Ícone -->
+                <div class="block">
+                    <span class="text-gray-400 mb-2 block">Fonte do Ícone</span>
+                    <!-- RÁDIOS PARA SELEÇÃO DE TIPO -->
+                    <div class="flex space-x-4 mb-2 text-sm">
+                        <label><input type="radio" name="icon_type_new" value="select" checked onchange="toggleIconInputs('new')"> Lista</label>
+                        <label><input type="radio" name="icon_type_new" value="text" onchange="toggleIconInputs('new')"> Manual FA</label>
+                        <label><input type="radio" name="icon_type_new" value="url" onchange="toggleIconInputs('new')"> URL Custom</label>
+                    </div>
+
+                    <!-- Container do Select (Padrão) -->
+                    <div id="icon_input_select_new">
+                        <select id="new_service_icon_select" onchange="updateIconPreview('new_service_icon_select', 'newIconPreview')">
+                            <option value="">Selecione um ícone...</option>
+                        </select>
+                    </div>
+
+                    <!-- Container do Texto Manual (Inicialmente Hidden) -->
+                    <div id="icon_input_text_new" class="hidden">
+                        <input type="text" id="new_service_icon_text" placeholder="Ex: fas fa-camera" oninput="updateIconPreview('new_service_icon_text', 'newIconPreview')">
+                        <p class="text-xs text-gray-500 mt-1">Insira a classe Font Awesome completa.</p>
+                    </div>
+
+                    <!-- Container da URL (Inicialmente Hidden) -->
+                    <div id="icon_input_url_new" class="hidden">
+                        <input type="url" id="new_service_icon_url" placeholder="URL da imagem (PNG, JPG ou SVG)" oninput="updateIconPreview('new_service_icon_url', 'newIconPreview')">
+                        <p class="text-xs text-gray-500 mt-1">Apenas URLs de imagens.</p>
+                    </div>
+                    
+                    <!-- Prévia -->
+                    <div class="mt-2 text-center py-2 bg-gray-800 rounded-lg border border-gray-700">
+                        <div id="newIconPreviewContainer" class="flex items-center justify-center h-12"> 
+                            <i id="newIconPreview" class="text-blue-400 text-3xl"></i>
+                        </div>
+                        <p class="text-xs text-gray-500 mt-1">Prévia</p>
+                    </div>
+                </div>
+
+                <label class="block">
+                    <span class="text-gray-400">Descrição/Subtítulo (Opcional)</span>
+                    <input type="text" id="new_service_subtitle" placeholder="Ex: Edição para conteúdo mobile">
+                </label>
+                <button type="submit" class="btn-primary btn-base md:col-span-3 mt-4">Adicionar Serviço</button>
+            </form>
+        </div>
+
+        <!-- Seção "Portfólio" (CRUD de Mídias) -->
+        <div class="admin-section">
+            <h2 class="text-xl sm:text-2xl font-bold mb-4">Gerenciar Portfólio (Mídias)</h2>
+            <p class="text-gray-400 mb-6 text-sm">
+                Adicione as URLs dos seus vídeos do Cloudinary. Arraste e solte (ou toque e arraste no celular) para reordenar os vídeos. A ordem é salva automaticamente.
+            </p>
+            <!-- Adicionando os manipuladores de DnD ao contêiner -->
+            <div id="portfolioList" 
+                 class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6"
+                 ondragover="handleDragOver(event)"
+                 ondragleave="handleDragLeave(event)"
+                 ondrop="handleDrop(event)">
+                <!-- Lista de vídeos será preenchida aqui -->
+                <p class="text-gray-500 md:col-span-3">Carregando mídias do portfólio...</p>
+            </div>
+            
+            <h3 class="text-lg sm:text-xl font-semibold mb-3 text-blue-300">Adicionar Nova Mídia ao Portfólio</h3>
+            <form id="newPortfolioForm" class="card grid grid-cols-1 gap-4" onsubmit="event.preventDefault(); addPortfolioItem();">
+                <label class="block">
+                    <span class="text-gray-400">URL da Mídia (Cloudinary / Link Direto)</span>
+                    <input type="url" id="new_portfolio_url" placeholder="URL completa do vídeo (mp4/mov)" required>
+                </label>
+                <label class="block">
+                    <span class="text-gray-400">Proporção (Apenas para referência)</span>
+                    <select id="new_portfolio_ratio">
+                        <option value="16/9">Horizontal (16:9)</option>
+                        <option value="9/16">Vertical (9:16)</option>
+                        <option value="4/3">Quadrado (4:3)</option>
+                    </select>
+                </label>
+                <button type="submit" class="btn-primary btn-base mt-4">Adicionar Item ao Portfólio</button>
+            </form>
+        </div>
+        
+        <!-- Seção "Depoimentos" (CRUD) -->
+        <div class="admin-section">
+            <h2 class="text-xl sm:text-2xl font-bold mb-4">Gerenciar Depoimentos</h2>
+            <p class="text-gray-400 text-sm mb-4">Adicione e edite os depoimentos que aparecerão no carrossel de rolagem vertical na página do cliente.</p>
+            <div id="testimonialsList" class="space-y-4 mb-6">
+                <!-- Lista de depoimentos será preenchida aqui -->
+                <p class="text-gray-500">Carregando depoimentos...</p>
+            </div>
+            
+            <h3 class="text-lg sm:text-xl font-semibold mb-3 text-blue-300">Adicionar Novo Depoimento</h3>
+            <form id="newTestimonialForm" class="card grid grid-cols-1 md:grid-cols-2 gap-4" onsubmit="event.preventDefault(); addTestimonial();">
+                <label class="block md:col-span-2">
+                    <span class="text-gray-400">Texto do Depoimento</span>
+                    <textarea id="new_test_quote" rows="4" required></textarea>
+                </label>
+                <label class="block">
+                    <span class="text-gray-400">Nome do Cliente</span>
+                    <input type="text" id="new_test_name" placeholder="Ex: João da Silva" required>
+                </label>
+                <label class="block">
+                    <span class="text-gray-400">Cargo / Empresa</span>
+                    <input type="text" id="new_test_title" placeholder="Ex: Gerente de Marketing, Empresa X">
+                </label>
+                <label class="block md:col-span-2">
+                    <span class="text-gray-400">URL da Imagem do Cliente (Foto/Avatar)</span>
+                    <input type="url" id="new_test_image" placeholder="URL da imagem (Cloudinary)">
+                </label>
+                <button type="submit" class="btn-primary btn-base md:col-span-2 mt-4">Adicionar Depoimento</button>
+            </form>
+        </div>
+        
+        <!-- Seção "Clientes" (CRUD de Logos) -->
+        <div class="admin-section">
+            <h2 class="text-xl sm:text-2xl font-bold mb-4">Gerenciar Logos de Clientes</h2>
+            <p class="text-gray-400 mb-4">Adicione, ordene e defina o estilo visual dos logos que rolam na seção "Nossos Clientes".</p>
+            
+            <h3 class="text-lg sm:text-xl font-semibold mb-3 text-blue-300">Prévia da Animação (Marquee)</h3>
+            <div id="clientsMarqueePreview" class="card p-4 bg-gray-800/70 mb-6 marquee-container">
+                <!-- Marquee será renderizado aqui -->
+                <p class="text-gray-500">Carregando prévia da animação...</p>
+            </div>
+            
+            <p class="text-gray-400 mb-6 text-sm">
+                Use o **Arrastar e Soltar** (ou toque e arraste no celular) para definir a ordem de exibição. A ordem é salva automaticamente. Use o 'Estilo de Cor' para garantir que o logo seja visível no fundo escuro: <br>
+                - **Normal (Preto/Cor):** Use para logos que já são claros ou coloridos. <br>
+                - **Inverter (Branco/Claro):** Use o valor **`invert`** para logos que são pretos e precisam ficar brancos para aparecerem.
+            </p>
+            <!-- Adicionando os manipuladores de DnD ao contêiner de Clientes -->
+            <div id="clientsList" 
+                 class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6"
+                 ondragover="handleDragOver(event)"
+                 ondragleave="handleDragLeave(event)"
+                 ondrop="handleDrop(event)">
+                <!-- Lista de clientes será preenchida aqui -->
+                <p class="text-gray-500 md:col-span-3">Carregando logos de clientes...</p>
+            </div>
+            
+            <h3 class="text-lg sm:text-xl font-semibold mb-3 text-blue-300">Adicionar Novo Cliente/Logo</h3>
+            <form id="newClientForm" class="card grid grid-cols-1 md:grid-cols-3 gap-4" onsubmit="event.preventDefault(); addClient();">
+                <label class="block md:col-span-3">
+                    <span class="text-gray-400">URL do Logo (Cloudinary / Link Direto)</span>
+                    <input type="url" id="new_client_url" placeholder="URL completa do arquivo PNG/SVG" required oninput="updateClientLogoPreview('new_client_url', 'newClientLogoPreview')">
+                    <div id="newClientLogoPreviewContainer" class="logo-preview-container">
+                        <img id="newClientLogoPreview" src="" alt="Prévia do Logo" class="logo-preview" style="display: none;">
+                        <p class="text-gray-500 text-sm">Prévia</p>
+                    </div>
+                </label>
+                
+                <label class="block">
+                    <span class="text-gray-400">Nome do Cliente (Opcional, para ref.)</span>
+                    <input type="text" id="new_client_name" placeholder="Ex: Empresa X">
+                </label>
+                
+                <!-- CAMPO DE ORDEM REMOVIDO E AGORA É AUTOMÁTICO -->
+                
+                <label class="block">
+                    <span class="text-gray-400">Estilo de Cor</span>
+                    <select id="new_client_style" onchange="updateClientLogoPreview('new_client_url', 'newClientLogoPreview')">
+                        <option value="normal">Normal (Para fundos claros/escuros)</option>
+                        <option value="invert">Inverter (Para logos pretos, ficam BRANCOS)</option>
+                        <option value="grayscale">Escala de Cinza</option>
+                    </select>
+                </label>
+                
+                <button type="submit" class="btn-primary btn-base md:col-span-3 mt-4">Adicionar Logo de Cliente</button>
+            </form>
+        </div>
+        
+        <!-- MODAL DE EDIÇÃO DE SERVIÇOS (NOVO) -->
+        <div id="serviceEditModal" class="fixed inset-0 bg-black bg-opacity-75 hidden items-center justify-center z-[9000]">
+            <div class="card w-full max-w-lg">
+                <h3 class="text-2xl font-bold mb-4 text-blue-400">Editar Serviço</h3>
+                <form id="serviceEditForm" onsubmit="event.preventDefault(); saveEditedService();">
+                    <input type="hidden" id="edit_service_id">
+                    <label class="block mb-4">
+                        <span class="text-gray-400">Nome do Serviço</span>
+                        <input type="text" id="edit_service_name" required>
+                    </label>
+                    
+                    <!-- NOVO: Grupo de Seleção de Ícone no Modal -->
+                    <div class="block mb-4">
+                        <span class="text-gray-400 mb-2 block">Fonte do Ícone</span>
+                        <!-- RÁDIOS PARA SELEÇÃO DE TIPO -->
+                        <div class="flex space-x-4 mb-2 text-sm">
+                            <label><input type="radio" name="icon_type_edit" value="select" checked onchange="toggleIconInputs('edit')"> Lista</label>
+                            <label><input type="radio" name="icon_type_edit" value="text" onchange="toggleIconInputs('edit')"> Manual FA</label>
+                            <label><input type="radio" name="icon_type_edit" value="url" onchange="toggleIconInputs('edit')"> URL Custom</label>
+                        </div>
+
+                        <!-- Container do Select (Padrão) -->
+                        <div id="icon_input_select_edit">
+                            <select id="edit_service_icon_select" onchange="updateIconPreview('edit_service_icon_select', 'editIconPreview')">
+                                <!-- As opções serão preenchidas via JavaScript -->
+                            </select>
+                        </div>
+
+                        <!-- Container do Texto Manual (Inicialmente Hidden) -->
+                        <div id="icon_input_text_edit" class="hidden">
+                            <input type="text" id="edit_service_icon_text" placeholder="Ex: fas fa-camera" oninput="updateIconPreview('edit_service_icon_text', 'editIconPreview')">
+                            <p class="text-xs text-gray-500 mt-1">Insira a classe Font Awesome completa.</p>
+                        </div>
+
+                        <!-- Container da URL (Inicialmente Hidden) -->
+                        <div id="icon_input_url_edit" class="hidden">
+                            <input type="url" id="edit_service_icon_url" placeholder="URL da imagem (PNG, JPG ou SVG)" oninput="updateIconPreview('edit_service_icon_url', 'editIconPreview')">
+                            <p class="text-xs text-gray-500 mt-1">Apenas URLs de imagens.</p>
+                        </div>
+                        
+                        <!-- Prévia -->
+                        <div class="mt-2 text-center py-2 bg-gray-800 rounded-lg border border-gray-700">
+                            <div id="editIconPreviewContainer" class="flex items-center justify-center h-12">
+                                <i id="editIconPreview" class="text-blue-400 text-3xl"></i>
+                            </div>
+                            <p class="text-xs text-gray-500 mt-1">Prévia</p>
+                        </div>
+                    </div>
+
+                    <label class="block mb-4">
+                        <span class="text-gray-400">Descrição/Subtítulo (Opcional)</span>
+                        <input type="text" id="edit_service_subtitle">
+                    </label>
+                    <div class="flex justify-end space-x-4 mt-6">
+                        <button type="button" onclick="closeServiceEditModal()" class="btn-base bg-gray-600 hover:bg-gray-700">Cancelar</button>
+                        <button type="submit" class="btn-primary btn-base">Salvar Alterações</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        <!-- MODAL DE CONFIRMAÇÃO GENÉRICO (NOVO) -->
+        <div id="confirmationModal" class="fixed inset-0 bg-black bg-opacity-75 hidden items-center justify-center z-[9500]">
+            <div class="card w-full max-w-sm">
+                <h3 class="text-xl font-bold mb-4 text-white">Confirmação Necessária</h3>
+                <p id="confirmationMessage" class="text-gray-300 mb-6">Você tem certeza que deseja realizar esta ação?</p>
+                <div class="flex justify-end space-x-4">
+                    <button type="button" onclick="cancelConfirmation()" class="btn-base bg-gray-600 hover:bg-gray-700">Não</button>
+                    <button type="button" id="confirmActionButton" class="btn-base bg-red-600 hover:bg-red-700">Sim, Confirmar</button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+    
+    <!-- Contêiner para notificações de Toast -->
+    <div class="notificationContainer fixed bottom-4 right-4 z-[10000]"></div> 
+
+    <!-- Firebase SDKs -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInWithCustomToken, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { 
+            getFirestore, 
+            collection, 
+            doc, 
+            getDoc, 
+            setDoc, 
+            getDocs, 
+            addDoc, 
+            updateDoc, 
+            deleteDoc, 
+            onSnapshot,
+            query,
+            orderBy,
+            writeBatch // Importado para atualizações de ordem em lote
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        
+        // Configurações e Variáveis Globais (Usando as suas credenciais)
+        const appId = 'siteaem-fe7e0'; 
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null; 
+        
+        const firebaseConfig = {
+            apiKey: "AIzaSyA5qkr1vtxz_4rka_bmdG9c2cbQO4-nSGA",
+            authDomain: "siteaem-fe7e0.firebaseapp.com",
+            projectId: "siteaem-fe7e0",
+            storageBucket: "siteaem-fe7e0.firebasestorage.app",
+            messagingSenderId: "51920285815",
+            appId: "1:51920285815:web:0a9312855df048e5ea79672"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const auth = getAuth(app);
+        const firebaseStatus = document.getElementById('firebaseStatus');
+        
+        // ATENÇÃO: O Admin usa um path FORÇADO para garantir o acesso aos dados públicos de CONFIG/DATA.
+        let userId = 'admin_user';
+        const PUBLIC_PATH = `artifacts/${appId}/public/data/`;
+        
+        // Mapeamento das coleções
+        const collections = {
+            config: doc(db, PUBLIC_PATH + 'config/global'),
+            about: doc(db, PUBLIC_PATH + 'config/about'),
+            services: collection(db, PUBLIC_PATH + 'services'),
+            portfolio: collection(db, PUBLIC_PATH + 'portfolio'),
+            testimonials: collection(db, PUBLIC_PATH + 'testimonials'),
+            clients: collection(db, PUBLIC_PATH + 'clients')
+        };
+        
+        // --- DADOS INICIAIS (SEED DATA) ---
+        const DEFAULT_CONFIG = {
+            home_title: "A&M Produções",
+            home_subtitle: "Criando experiências audiovisuais que inspiram",
+            clients_title: "NOSSOS CLIENTES", 
+            home_video_url: "https://res.cloudinary.com/dkjc5y76w/video/upload/v1761668667/AEM_PORT_V6_1_qro6vs.mp4",
+            // NOVO CAMPO
+            home_video_start_time: 4, 
+            main_portfolio_video_url: "https://res.cloudinary.com/dkjc5y76w/video/upload/v1761668667/AEM_PORT_V6_1_qro6vs.mp4", 
+            logo_url: "https://res.cloudinary.com/dkjc5y76w/image/upload/v1761668741/3_f9cu8v_1_cibmar.png",
+            whatsapp_number: "5519993252814",
+            schedule_url: "https://agenda-aem-v2.vercel.app/",
+            email: "aem.producoes.visuais@gmail.com",
+            is_home_active: true,
+            is_about_active: true,
+            is_portfolio_active: true,
+            is_services_active: true,
+            is_testimonials_active: true,
+            is_contact_active: true,
+            is_schedule_active: true,
+            is_clients_active: true, 
+        };
+
+        const DEFAULT_ABOUT = {
+            about_title: "Sobre Nós",
+            about_p1: "A A&M Produções é uma produtora audiovisual especializada em criar conteúdo de alta qualidade que conta histórias e engaja audiências.",
+            about_p2: "Com uma equipe de profissionais experientes e apaixonados, combinamos criatividade e tecnologia para produzir vídeos que destacam sua marca e mensagem.",
+            about_image_url: "https://res.cloudinary.com/dkjc5y76w/image/upload/v1761666149/aem_disgner_02_sbeocc.png"
+        };
+        
+        const DEFAULT_SERVICES = [
+            { name: "Reels", icon: "fas fa-mobile-alt", subtitle: "Edição para conteúdo mobile", is_active: true }, 
+            { name: "Real time edit em eventos", icon: "fas fa-magic", subtitle: "Entrega do vídeo no mesmo dia", is_active: true },
+            { name: "Lives", icon: "fas fa-broadcast-tower", subtitle: "Instagram/Youtube", is_active: true },
+            { name: "Depoimentos de clientes", icon: "fas fa-comment-dots", subtitle: "Captura de cases de sucesso", is_active: true },
+            { name: "Vídeos institucionais", icon: "fas fa-building", subtitle: "Apresentação de marca", is_active: true },
+            { name: "Vídeos cinemáticos", icon: "fas fa-film", subtitle: "Produção com alta qualidade", is_active: true },
+            { name: "Gravações para casamentos", icon: "fas fa-heart", subtitle: "Momentos especiais", is_active: true },
+            { name: "Gravações para debutante", icon: "fas fa-birthday-cake", subtitle: "Festa de 15 anos", is_active: true },
+            { name: "Podcast", icon: "fas fa-microphone-alt", subtitle: "Áudio e vídeo", is_active: true },
+            { name: "Roteirização", icon: "fas fa-scroll", subtitle: "Criação de histórias", is_active: true },
+        ];
+        
+        // ADICIONANDO O CAMPO 'order' para o seeding do Portfólio (usando timestamp para garantir unicidade)
+        const DEFAULT_PORTFOLIO = [
+            { url: "https://res.cloudinary.com/dkjc5y76w/video/upload/v1761679147/wizard_expereince_1_l8fgbu.mov", ratio: "16/9", order: 10 },
+            { url: "https://res.cloudinary.com/dkjc5y76w/video/upload/v1761678187/resumos_wizard_retrocon_v3_1.30_z1h7at.mov", ratio: "16/9", order: 20 },
+            { url: "https://res.cloudinary.com/dkjc5y76w/video/upload/v1761678228/Meda_expedexion_v4_iwpqki_pvbhkn.mp4", ratio: "16/9", order: 30 },
+            { url: "https://res.cloudinary.com/dkjc5y76w/video/upload/v1761676999/wizard_ciee_2025_resumo_v2_cyriqh.mov", ratio: "16/9", order: 40 },
+            { url: "https://res.cloudinary.com/dkjc5y76w/video/upload/v1761675145/wizard_bilding_the_future_2025_v2_eyj5be.mov", ratio: "16/9", order: 50 },
+            { url: "https://res.cloudinary.com/dkjc5y76w/video/upload/v1761670475/yasigi_aniversaio_resumo_v3_1_bqdhhr.mp4", ratio: "16/9", order: 60 },
+            { url: "https://res.cloudinary.com/dkjc5y76w/video/upload/v1761660581/Prog._Indic._V%C3%ADdeo_Conceito_V1_pmz6ew.mp4", ratio: "16/9", order: 70 },
+            { url: "https://res.cloudinary.com/dkjc5y76w/video/upload/v1761689720/Isa_-_Story_2_-_13.04_vjkff9.mp4", ratio: "16/9", order: 80 },
+            { url: "https://res.cloudinary.com/dkjc5y76w/video/upload/v1761749966/Prog._Indic._V%C3%ADdeo_Conceito_2_V1_wttrer.mp4", ratio: "16/9", order: 90 },
+        ];
+
+        const DEFAULT_TESTIMONIALS = [
+            { 
+                quote: "O pessoal elogiou e o pessoal ficou impressionado, porque eles não têm costume disso, né? E eles ficaram impressionados de como você havia conseguido fazer um vídeo, inclusive com as cenas do último palestrante, e passar no encerramento do evento. Então, assim, foi uma surpresa pra todo mundo da marca ali, adoraram.", 
+                name: "Thiago", 
+                title: "Gerente de eventos Wizard", 
+                image_url: "https://res.cloudinary.com/dkjc5y76w/image/upload/v1761666840/136695246_2729565677282313_4264661240492609882_n_gad5jr.png" 
+            },
+            { 
+                quote: "Trabalhar com a A&M foi suave e rápido. A interface personalizável e amigável tornou o treinamento da equipe muito fácil.", 
+                name: "Sara Amine", 
+                title: "Gestora de vendas", 
+                image_url: "https://res.cloudinary.com/dkjc5y76w/image/upload/v1761666840/464895672_1610598659530691_7829778996358542817_n_ilbpvj.png" 
+            },
+            { 
+                quote: "Obrigada time por todo trabalho, emprenho e criatividade!!! Vocês foram ótimos !!", 
+                name: "Juliana Pires", 
+                title: "Pearson", 
+                image_url: "https://res.cloudinary.com/dkjc5y76w/image/upload/v1761666840/468592000_903110305346262_5320157495885971248_n_gwj80p.png" 
+            },
+            { 
+                quote: "Obrigado pessoal! Vocês foram ótimos mesmo!", 
+                name: "Alan Negri", 
+                title: "Wizard", 
+                image_url: "https://res.cloudinary.com/dkjc5y76w/image/upload/v1761666841/491883258_1070330631392419_9188080811430344144_n_if3q1f.png" 
+            },
+        ];
+        
+        const DEFAULT_CLIENTS = [
+            { url: "https://res.cloudinary.com/dkjc5y76w/image/upload/v1761663452/logo_wizard_om8mts.webp", name: "Wizard by Pearson", order: 1, color_style: "invert" },
+            { url: "https://res.cloudinary.com/dkjc5y76w/image/upload/v1761663450/logo_pearson_qynwh5.webp", name: "Pearson", order: 2, color_style: "normal" },
+            { url: "https://res.cloudinary.com/dkjc5y76w/image/upload/v1761663453/logo_y%C3%A1zigi_knwoee.png", name: "Yázigi", order: 3, color_style: "invert" },
+            { url: "https://res.cloudinary.com/dkjc5y76w/image/upload/v1761663448/Logo_IBVET_mph92s.png", name: "IBVET", order: 4, color_style: "invert" },
+            { url: "https://res.cloudinary.com/dkjc5y76w/image/upload/v1761663448/logo_branca_isa_zy3wxx.png", name: "ISA", order: 5, color_style: "invert" },
+            { url: "https://res.cloudinary.com/dkjc5y76w/image/upload/v1761663447/logo_grand_resort_serra_negra_pzkzr0.png", name: "Grand Resort Serra Negra", order: 6, color_style: "invert" },
+            { url: "https://res.cloudinary.com/dkjc5y76w/image/upload/v1761663446/bene_tricot_gslfaz.png", name: "Bene Tricot", order: 7, color_style: "normal" },
+            { url: "https://res.cloudinary.com/dkjc5y76w/image/upload/v1761663446/alexandre_mendes_ballet_yossrg.png", name: "Alexandre Mendes Ballet", order: 8, color_style: "invert" },
+        ];
+
+        // NOVO: Lista de ícones pré-selecionados para Audiovisual
+        const AV_ICONS = [
+            { value: "fas fa-video", label: "🎥 Filmagem / Vídeo" },
+            { value: "fas fa-camera", label: "📸 Fotografia / Câmera" },
+            { value: "fas fa-lightbulb", label: "💡 Ideias / Roteiro" },
+            { value: "fas fa-magic", label: "✨ Edição / Efeitos" },
+            { value: "fas fa-broadcast-tower", label: "📡 Live / Transmissão" },
+            { value: "fas fa-mobile-alt", label: "📱 Reels / Mobile" },
+            { value: "fas fa-film", label: "🎬 Cinema / Cinematográfico" },
+            { value: "fas fa-microphone-alt", label: "🎙️ Podcast / Áudio" },
+            { value: "fas fa-scroll", label: "📜 Roteirização" },
+            { value: "fas fa-chart-line", label: "📈 Marketing / Performance" },
+            { value: "fas fa-heart", label: "❤️ Casamentos / Emoção" },
+            { value: "fas fa-birthday-cake", label: "🎂 Debutante / Festas" },
+            { value: "fas fa-building", label: "🏢 Institucional / Corporativo" },
+            { value: "fas fa-map-marker-alt", label: "📍 Eventos / Local" },
+            { value: "fas fa-comments", label: "💬 Depoimentos / Feedback" },
+        ];
+
+        window.populateIconSelect = function(selectElementId, selectedValue = '') {
+            const select = document.getElementById(selectElementId);
+            if (!select) return;
+
+            // Clear previous options
+            select.innerHTML = '<option value="">Selecione um ícone...</option>';
+            
+            AV_ICONS.forEach(icon => {
+                const option = document.createElement('option');
+                option.value = icon.value;
+                option.textContent = `${icon.label} (${icon.value})`;
+                if (icon.value === selectedValue) {
+                    option.selected = true;
+                }
+                select.appendChild(option);
+            });
+        }
+        
+        // --- DEBOUNCE UTILITY ---
+        function debounce(func, timeout = 1000) {
+            let timer;
+            return (...args) => {
+                clearTimeout(timer);
+                timer = setTimeout(() => { func.apply(this, args); }, timeout);
+            };
+        }
+        
+        // --- FUNÇÕES DE UTILITY DE UI (TOAST NOTIFICATIONS) ---
+        window.createNotification = function(type, title, content) {
+            const notificationContainer = document.querySelector('.notificationContainer');
+            if (!notificationContainer) return;
+            
+            const notif = document.createElement('div');
+            let bgColor = '';
+            let iconSvg = '';
+            
+            if (type === 'success') {
+                bgColor = 'bg-green-600';
+                iconSvg = `<i class="fas fa-check-circle text-2xl"></i>`;
+            } else if (type === 'error') {
+                bgColor = 'bg-red-600';
+                iconSvg = `<i class="fas fa-exclamation-triangle text-2xl"></i>`;
+            } else {
+                bgColor = 'bg-blue-600';
+                iconSvg = `<i class="fas fa-info-circle text-2xl"></i>`;
+            }
+            
+            notif.className = `${bgColor} text-white p-4 rounded-lg shadow-xl mb-4 transition transform ease-out duration-300 opacity-0 translate-x-full fixed bottom-5 right-5 z-[100000]`;
+            notif.innerHTML = `
+                <div class="flex items-start space-x-3">
+                    ${iconSvg}
+                    <div>
+                        <h3 class="font-bold text-lg">${title}</h3>
+                        <p class="text-sm">${content}</p>
+                    </div>
+                </div>
+            `;
+            
+            notificationContainer.appendChild(notif);
+            
+            setTimeout(() => {
+                notif.classList.remove('opacity-0', 'translate-x-full');
+            }, 10);
+
+            setTimeout(() => {
+                notif.classList.add('opacity-0', 'translate-x-full');
+                setTimeout(() => notif.remove(), 300);
+            }, 4000);
+        }
+
+        // --- LÓGICA DO MODAL DE EDIÇÃO DE SERVIÇOS ---
+
+        // Helper para descobrir o tipo de ícone e configurar o modal
+        window.setIconType = function(type, iconValue) {
+            let radioValue = 'select'; // Default
+            
+            // Limpa todos os campos manuais antes de configurar
+            document.getElementById(`${type}_service_icon_text`).value = '';
+            document.getElementById(`${type}_service_icon_url`).value = '';
+            
+            if (iconValue.startsWith('http')) {
+                radioValue = 'url';
+                document.getElementById(`${type}_service_icon_url`).value = iconValue;
+            } else if (AV_ICONS.some(i => i.value === iconValue)) { 
+                // É um ícone da lista pré-definida
+                radioValue = 'select';
+                document.getElementById(`${type}_service_icon_select`).value = iconValue;
+            } else if (iconValue) { 
+                // É uma classe Font Awesome digitada manualmente
+                radioValue = 'text';
+                document.getElementById(`${type}_service_icon_text`).value = iconValue;
+            }
+
+            // Seleciona o rádio correto
+            document.querySelector(`input[name="icon_type_${type}"][value="${radioValue}"]`).checked = true;
+            
+            // Recarrega o seletor (necessário para o 'select')
+            if (type === 'edit') {
+                 populateIconSelect('edit_service_icon_select', iconValue); 
+            }
+            
+            // Ativa o campo correto e o preview
+            toggleIconInputs(type); 
+        }
+
+        window.openServiceEditModal = function(id, name, icon, subtitle) {
+            const modal = document.getElementById('serviceEditModal');
+            if (!modal) return;
+            
+            document.getElementById('edit_service_id').value = id;
+            document.getElementById('edit_service_name').value = name;
+            document.getElementById('edit_service_subtitle').value = subtitle;
+            
+            // NOVO: Configura o tipo de ícone no modal
+            setIconType('edit', icon); 
+            
+            modal.style.display = 'flex';
+        }
+
+        window.closeServiceEditModal = function() {
+            const modal = document.getElementById('serviceEditModal');
+            if (modal) {
+                modal.style.display = 'none';
+            }
+        }
+
+        // Helper para obter o valor do ícone
+        window.getIconValue = function(type) {
+            const selectedType = document.querySelector(`input[name="icon_type_${type}"]:checked`)?.value || 'select';
+            
+            if (selectedType === 'select') {
+                return document.getElementById(`${type}_service_icon_select`).value.trim();
+            }
+            if (selectedType === 'text') {
+                return document.getElementById(`${type}_service_icon_text`).value.trim();
+            }
+            if (selectedType === 'url') {
+                return document.getElementById(`${type}_service_icon_url`).value.trim();
+            }
+            return '';
+        }
+        
+        window.saveEditedService = async function() {
+            const id = document.getElementById('edit_service_id').value;
+            const name = document.getElementById('edit_service_name').value;
+            const icon = getIconValue('edit'); // Usa helper function
+            const subtitle = document.getElementById('edit_service_subtitle').value;
+            
+            if (!name || !icon) { 
+                createNotification('error', 'Erro de Validação', 'Nome e Ícone são obrigatórios.'); 
+                return; 
+            }
+
+            try {
+                const docRef = doc(db, PUBLIC_PATH + 'services', id);
+                await updateDoc(docRef, { name: name, icon: icon, subtitle: subtitle });
+                createNotification('success', 'Sucesso', `Serviço "${name}" atualizado!`);
+                closeServiceEditModal();
+            } catch (e) {
+                console.error("Erro ao atualizar serviço: ", e);
+                createNotification('error', 'Erro', 'Falha ao atualizar o serviço. Verifique o console.');
+            }
+        }
+        
+        // --- LÓGICA DO MODAL DE CONFIRMAÇÃO (GENÉRICO) ---
+
+        let pendingDeleteAction = null;
+
+        window.showConfirmationModal = function(message, callback) {
+            const modal = document.getElementById('confirmationModal');
+            const confirmButton = document.getElementById('confirmActionButton');
+            if (!modal || !confirmButton) return;
+            
+            document.getElementById('confirmationMessage').textContent = message;
+            
+            pendingDeleteAction = callback;
+            confirmButton.onclick = function() {
+                if (pendingDeleteAction) {
+                    pendingDeleteAction();
+                    pendingDeleteAction = null;
+                }
+                modal.style.display = 'none';
+            };
+            
+            modal.style.display = 'flex';
+        }
+
+        window.cancelConfirmation = function() {
+            const modal = document.getElementById('confirmationModal');
+            if (modal) {
+                pendingDeleteAction = null;
+                modal.style.display = 'none';
+            }
+        }
+
+        // NOVO: Função para exibir informação de troca de senha
+        window.showChangePasswordInfo = function() {
+             showConfirmationModal(
+                 "A troca da senha do Cloudinary deve ser feita diretamente no painel de controle do Cloudinary. Se você esqueceu a senha, use o link 'Esqueci minha senha' na tela de login deles.",
+                 () => {} // Callback vazio, apenas para fechar o modal
+             );
+        }
+        
+        // NOVO: Função para mostrar/esconder senha
+        window.togglePassword = function(elementId, button) {
+            const element = document.getElementById(elementId);
+            const isHidden = element.textContent.includes('•');
+            
+            if (isHidden) {
+                element.textContent = "14089618";
+                button.innerHTML = '<i class="fas fa-eye-slash"></i>';
+            } else {
+                element.textContent = "••••••••"; // Mascara visualmente
+                button.innerHTML = '<i class="fas fa-eye"></i>';
+            }
+        }
+        
+        // --- 1. Inicialização ---
+        async function initializeFirebase() {
+            try {
+                userId = 'admin_user_public_access';
+                
+                // Tenta logar anonimamente ou com o token (se fornecido)
+                if (initialAuthToken) {
+                     await signInWithCustomToken(auth, initialAuthToken).catch(() => signInAnonymously(auth));
+                } else {
+                     await signInAnonymously(auth);
+                }
+                
+                await seedData();
+                
+                firebaseStatus.textContent = 'Conectado (Acesso Público)';
+                firebaseStatus.classList.remove('text-yellow-500');
+                firebaseStatus.classList.add('text-green-500');
+
+                loadAllData();
+                setupAutosaveListeners(); 
+                
+                // Inicialmente mascara a senha
+                const passwordElement = document.getElementById('cloudinaryPassword');
+                const toggleButton = document.querySelector('.card p strong + span + button');
+                if (passwordElement && toggleButton) {
+                    togglePassword('cloudinaryPassword', toggleButton);
+                }
+                
+                // NOVO: Preenche as listas de seleção de ícones na inicialização
+                populateIconSelect('new_service_icon_select');
+                populateIconSelect('edit_service_icon_select');
+                // Garante que o estado inicial do novo serviço é o 'select'
+                toggleIconInputs('new'); 
+            } catch (error) {
+                console.error("Erro na inicialização do Firebase/Firestore (Acesso a dados falhou):", error);
+                firebaseStatus.textContent = 'ERRO DE DADOS.';
+                firebaseStatus.classList.remove('text-yellow-500', 'text-green-500');
+                firebaseStatus.classList.add('text-red-500');
+                createNotification('error', 'Erro de Conexão', 'Falha ao carregar dados do Firebase. Verifique o console.');
+            }
+        }
+        
+        // --- 2. Funções de Seeding (Preenchimento Inicial) ---
+        async function seedData() {
+            // Seeding Config/Global
+            const configSnap = await getDoc(collections.config);
+            if (!configSnap.exists() || !configSnap.data().home_title) {
+                await setDoc(collections.config, DEFAULT_CONFIG);
+            }
+            
+            // Seeding About
+            const aboutSnap = await getDoc(collections.about);
+            if (!aboutSnap.exists() || !aboutSnap.data().about_title) {
+                await setDoc(collections.about, DEFAULT_ABOUT);
+            }
+            
+            // Seeding Collections (Services, Portfolio, Testimonials, Clients)
+            async function seedCollection(collectionRef, defaultData) {
+                const snap = await getDocs(collectionRef);
+                if (snap.empty) {
+                    for (const item of defaultData) {
+                        await addDoc(collectionRef, { ...item, timestamp: Date.now() });
+                    }
+                }
+            }
+            // OBSERVAÇÃO: Esta verificação garante que a primeira vez que você carrega o Admin,
+            // ele cria as coleções *com* os dados padrão (DEFAULT_...) nos caminhos corretos.
+            await seedCollection(collections.services, DEFAULT_SERVICES);
+            await seedCollection(collections.portfolio, DEFAULT_PORTFOLIO);
+            await seedCollection(collections.testimonials, DEFAULT_TESTIMONIALS);
+            await seedCollection(collections.clients, DEFAULT_CLIENTS);
+            
+            console.log("Dados iniciais verificados/semeados com sucesso.");
+        }
+
+        // --- 3. Funções de Carregamento de Dados (Leitura) ---
+        function loadAllData() {
+            // Documentos de Configuração (Lidos uma vez)
+            loadConfig(collections.config, [
+                'home_title', 'home_subtitle', 'clients_title', 'home_video_url', 'main_portfolio_video_url', 'logo_url', 'whatsapp_number', 'schedule_url', 'email',
+                'is_home_active', 'is_about_active', 'is_portfolio_active', 'is_services_active', 'is_testimonials_active', 'is_contact_active', 'is_schedule_active', 'is_clients_active',
+                'home_video_start_time' 
+            ]);
+            loadConfig(collections.about, ['about_title', 'about_p1', 'about_p2', 'about_image_url']);
+            
+            // Coleções (Lidas em tempo real com onSnapshot)
+            loadList(collections.services, 'servicesList', renderServiceItem);
+            // Portfólio (DnD)
+            loadList(collections.portfolio, 'portfolioList', renderPortfolioItem, { order: 'order', direction: 'asc', onComplete: setupDnDListeners }); 
+            loadList(collections.testimonials, 'testimonialsList', renderTestimonialItem, { order: 'timestamp', direction: 'desc' });
+            // Clientes (DnD)
+            loadList(collections.clients, 'clientsList', renderClientItem, { order: 'order', direction: 'asc', onComplete: setupDnDListeners }); 
+        }
+
+        async function loadConfig(docRef, fields) {
+            // Usamos onSnapshot para configurações também, para que a UI do Admin seja atualizada em tempo real
+            onSnapshot(docRef, (docSnap) => {
+                if (docSnap.exists()) {
+                    const data = docSnap.data();
+                    fields.forEach(field => {
+                        const input = document.getElementById(field);
+                        if (input && data[field] !== undefined) {
+                            // Converte o valor para o tipo de input apropriado, especialmente números
+                            let value = data[field];
+                            if (input.type === 'number') {
+                                value = parseInt(value, 10);
+                            }
+
+                            if (input.type === 'checkbox') {
+                                 input.checked = value; 
+                            } else {
+                                 input.value = value;
+                            }
+                            
+                            // Atualiza Previews
+                            if (field === 'home_video_url' || field === 'home_video_start_time') window.updateHomeVideoPreview();
+                            if (field === 'main_portfolio_video_url') window.updateMainPortfolioVideoPreview();
+                            if (field === 'logo_url') window.updateImagePreview('logo_url', 'logoPreview', 'logoPlaceholder');
+                            if (field === 'about_image_url') window.updateImagePreview('about_image_url', 'aboutImagePreview', 'aboutImagePreviewPlaceholder');
+                        }
+                    });
+                }
+            });
+        }
+        
+        function loadList(collectionRef, listId, renderFunction, options = {}) {
+            const listElement = document.getElementById(listId);
+
+            const q = query(collectionRef);
+            
+            onSnapshot(q, (querySnapshot) => {
+                const items = [];
+                let currentOrder = 1; // Contador para reatribuir ordem visualmente
+
+                querySnapshot.forEach((doc) => {
+                    const item = { id: doc.id, ...doc.data() };
+                    // Se a coleção for Portfólio ou Clientes, força a ter o campo order
+                    if (listId === 'portfolioList' || listId === 'clientsList') {
+                         item.order = item.order !== undefined ? item.order : currentOrder;
+                    }
+                    items.push(item);
+                });
+
+                if (options.order) {
+                    items.sort((a, b) => {
+                        const valA = a[options.order];
+                        const valB = b[options.order];
+                        
+                        // Correção do erro de inicialização 'bVal' e garantia de tratamento numérico para 'order'
+                        const aVal = options.order === 'order' ? (parseInt(valA, 10) || 0) : valA;
+                        const bVal = options.order === 'order' ? (parseInt(valB, 10) || 0) : valB; 
+                        
+                        if (options.direction === 'desc') {
+                             return aVal < bVal ? 1 : (aVal > bVal ? -1 : 0);
+                        } else {
+                            return aVal > bVal ? 1 : (aVal < bVal ? -1 : 0);
+                        }
+                    });
+                }
+                
+                listElement.innerHTML = '';
+                if (items.length === 0) {
+                     listElement.innerHTML = `<p class="text-gray-500">Nenhum item encontrado.</p>`;
+                }
+                
+                // Se for a lista de clientes, renderiza o Marquee de prévia
+                if (listId === 'clientsList') {
+                    renderClientMarquee(items); 
+                    listElement.className = 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-4 mb-6';
+                } else if (listId === 'servicesList') {
+                    listElement.className = 'space-y-4 mb-6'; // Mantém o layout de lista
+                } else if (listId === 'portfolioList') {
+                    listElement.className = 'grid grid-cols-1 md:grid-cols-3 gap-4 mb-6';
+                }
+
+                // Renderiza e atribui a ordem visual (para Portfólio/Clientes)
+                items.forEach((item, index) => {
+                     // NOVO: Atribui a ordem visual baseada na posição classificada
+                    if (item.order !== undefined) {
+                        item.visualOrder = index + 1; 
+                    }
+                    listElement.appendChild(renderFunction(item));
+                });
+                
+                // Chama a função de configuração de DnD se for a lista de portfólio
+                if (options.onComplete) {
+                     options.onComplete();
+                }
+            });
+        }
+        
+        // --- 4. Funções de Renderização (Templates) ---
+        function renderServiceItem(item) {
+             const isChecked = item.is_active ? 'checked' : '';
+             const statusText = item.is_active ? 'Ativo' : 'Inativo';
+             const statusColor = item.is_active ? 'text-green-400' : 'text-red-400';
+             
+             // Escapa aspas para a chamada onclick
+             const escapedName = item.name.replace(/'/g, "\\'").replace(/"/g, '\\"');
+             const escapedIcon = item.icon.replace(/'/g, "\\'").replace(/"/g, '\\"');
+             const escapedSubtitle = (item.subtitle || '').replace(/'/g, "\\'").replace(/"/g, '\\"');
+
+             const div = document.createElement('div');
+             // Determina como o ícone será exibido (Imagem ou Font Awesome)
+             let iconContent;
+             if (item.icon && item.icon.startsWith('http')) {
+                 iconContent = `<img src="${item.icon}" alt="Ícone Customizado" class="h-6 w-6 object-contain" onerror="this.onerror=null;this.src='https://placehold.co/24x24/1f2937/ffffff?text=X';">`;
+             } else {
+                 iconContent = `<i class="text-blue-400 ${item.icon} text-2xl"></i>`;
+             }
+
+             // Ajustado para empilhar verticalmente em telas pequenas (flex-col) e ter espaçamento vertical (space-y-3)
+             div.className = 'card flex flex-col sm:flex-row items-start sm:items-center justify-between space-y-3 sm:space-y-0';
+             div.innerHTML = `
+                 <!-- Conteúdo do Serviço -->
+                 <div class="flex items-center space-x-4">
+                     <div>${iconContent}</div>
+                     <div>
+                         <p class="font-semibold text-lg">${item.name}</p>
+                         <p class="text-sm text-gray-400">${item.subtitle || ''}</p>
+                     </div>
+                 </div>
+                 <!-- Ações do Serviço (Toggle + Botões) - Usa flex-wrap para quebrar em linhas se necessário -->
+                 <div class="flex flex-wrap items-center space-x-3">
+                    <label for="service_toggle_${item.id}" class="text-sm flex items-center space-x-2 cursor-pointer ${statusColor}">
+                        <input type="checkbox" id="service_toggle_${item.id}" ${isChecked} onchange="toggleServiceActive('${item.id}', this.checked)" class="h-4 w-4 text-green-600 focus:ring-green-500 border-gray-600 rounded">
+                        <span>${statusText}</span>
+                    </label>
+                    <!-- Adicionado mt-2 sm:mt-0 para espaçamento extra vertical em mobile se os botões quebrarem -->
+                    <button onclick="openServiceEditModal('${item.id}', '${escapedName}', '${escapedIcon}', '${escapedSubtitle}')" class="btn-primary btn-base text-sm mt-2 sm:mt-0">Editar</button>
+                    <button onclick="deleteItemConfirmation('${item.id}', 'services', 'Serviço: ${escapedName}')" class="btn-danger btn-base text-sm mt-2 sm:mt-0">Excluir</button>
+                 </div>
+             `;
+             return div;
+        }
+        
+        function renderPortfolioItem(item) {
+             const div = document.createElement('div');
+             div.className = 'video-card-admin card relative group overflow-hidden p-3';
+             
+             // Adiciona atributos para Drag-and-Drop
+             div.setAttribute('draggable', 'true');
+             div.setAttribute('data-id', item.id);
+             // O campo 'order' real (para o Firebase)
+             div.setAttribute('data-order', item.order || Date.now()); 
+             div.setAttribute('data-collection', 'portfolio'); // NOVO: Identifica a coleção
+             // O campo 'visualOrder' (para exibição) é calculado no loadList
+             const visualOrder = item.visualOrder !== undefined ? item.visualOrder : 0; 
+             
+             div.innerHTML = `
+                 <!-- Rótulo de Ordem (ADICIONADO) -->
+                 <div class="absolute top-4 left-4 z-20 bg-blue-600 px-3 py-1 rounded-full text-xs font-bold shadow-lg">
+                     #${visualOrder} 
+                 </div>
+
+                 <div class="aspect-video bg-black flex items-center justify-center rounded-lg mb-2">
+                    <i class="fas fa-play-circle text-gray-500 text-3xl absolute z-10 opacity-70 group-hover:opacity-100 transition"></i>
+                    <video class="w-full h-full object-cover opacity-50" src="${item.url}" playsinline muted loop></video>
+                 </div>
+                 <p class="text-sm font-semibold truncate">${item.url}</p>
+                 <p class="text-xs text-gray-400">Ratio: ${item.ratio}</p>
+                 
+                 <div class="absolute inset-0 bg-black/50 flex items-center justify-center space-x-3 opacity-0 group-hover:opacity-100 transition duration-300">
+                     <button onclick="editPortfolioItemConfirmation('${item.id}', '${item.url}', '${item.ratio}')" class="btn-primary btn-base text-xs">Editar Link</button>
+                     <button onclick="deleteItemConfirmation('${item.id}', 'portfolio', 'Mídia')" class="btn-danger btn-base text-xs">Excluir</button>
+                 </div>
+             `;
+             div.querySelector('video').play().catch(e => console.log('Preview video autoplay blocked.'));
+             return div;
+        }
+
+        function renderTestimonialItem(item) {
+             const escapedQuote = item.quote.replace(/'/g, "\\'").replace(/"/g, '\\"');
+             const escapedName = item.name.replace(/'/g, "\\'").replace(/"/g, '\\"');
+             const escapedTitle = item.title.replace(/'/g, "\\'").replace(/"/g, '\\"');
+             const escapedImageUrl = item.image_url ? item.image_url.replace(/'/g, "\\'").replace(/"/g, '\\"') : '';
+             
+             const div = document.createElement('div');
+             div.className = 'card';
+             div.innerHTML = `
+                 <p class="text-gray-300 mb-4 italic text-sm">"${item.quote.substring(0, 100)}${item.quote.length > 100 ? '...' : ''}"</p>
+                 <div class="flex items-center justify-between">
+                     <div class="flex items-center space-x-3">
+                        <img src="${item.image_url || 'https://placehold.co/40x40/4b5563/ffffff?text=AV'}" class="w-10 h-10 rounded-full object-cover" onerror="this.onerror=null;this.src='https://placehold.co/40x40/4b5563/ffffff?text=AV';" alt="Avatar">
+                        <div>
+                            <p class="font-medium text-white">${item.name}</p>
+                            <p class="text-xs text-gray-400">${item.title}</p>
+                        </div>
+                     </div>
+                     <div class="space-x-2">
+                         <button onclick="editTestimonialConfirmation('${item.id}', \`${escapedQuote}\`, '${escapedName}', '${escapedTitle}', '${escapedImageUrl}')" class="btn-primary btn-base text-xs">Editar</button>
+                         <button onclick="deleteItemConfirmation('${item.id}', 'testimonials', 'Depoimento de ${escapedName}')" class="btn-danger btn-base text-xs">Excluir</button>
+                     </div>
+                 </div>
+             `;
+             return div;
+        }
+        
+        function renderClientItem(item) {
+             const escapedUrl = item.url.replace(/'/g, "\\'");
+             const escapedName = (item.name || '').replace(/'/g, "\\'");
+             const escapedStyle = item.color_style.replace(/'/g, "\\'");
+             
+             const logoClass = item.color_style === 'invert' ? 'invert' : (item.color_style === 'grayscale' ? 'grayscale' : '');
+
+             const div = document.createElement('div');
+             // NOVO: Adiciona classes e atributos para Drag and Drop
+             div.className = 'client-card-admin card relative group p-3 text-center'; 
+             div.setAttribute('draggable', 'true');
+             div.setAttribute('data-id', item.id);
+             div.setAttribute('data-order', item.order || Date.now()); 
+             div.setAttribute('data-collection', 'clients'); // NOVO: Identifica a coleção
+             const visualOrder = item.visualOrder !== undefined ? item.visualOrder : 0; 
+             
+             div.innerHTML = `
+                 <!-- Rótulo de Ordem (ADICIONADO) -->
+                 <div class="absolute top-4 left-4 z-20 bg-blue-600 px-3 py-1 rounded-full text-xs font-bold shadow-lg">
+                     #${visualOrder} 
+                 </div>
+                 <div class="logo-preview-container mb-2">
+                    <img src="${item.url}" alt="${item.name || 'Logo Cliente'}" class="logo-preview ${logoClass}" onerror="
+                        this.onerror=null;
+                        this.src='https://placehold.co/70x70/4b5563/ffffff?text=Logo';
+                        this.classList.remove('invert'); 
+                        this.classList.remove('grayscale');
+                        ">
+                 </div>
+                 <p class="text-xs font-medium text-gray-300 truncate">${item.name || 'Sem Nome'}</p>
+                 <!-- A exibição da ordem numérica (Ex: Ordem: 10) foi removida aqui, mantendo apenas a numeração visual no canto -->
+                 
+                 <div class="absolute top-0 right-0 m-2 space-x-2">
+                     <button onclick="editClientConfirmation('${item.id}', '${escapedUrl}', '${escapedName}', ${item.order}, '${escapedStyle}')" class="btn-primary btn-base text-xs p-1"><i class="fas fa-edit"></i></button>
+                     <button onclick="deleteItemConfirmation('${item.id}', 'clients', 'Logo ${escapedName}')" class="btn-danger btn-base text-xs p-1"><i class="fas fa-trash"></i></button>
+                 </div>
+             `;
+             return div;
+        }
+        
+        function renderClientMarquee(items) {
+            const marqueeElement = document.getElementById('clientsMarqueePreview');
+            if (!marqueeElement || items.length === 0) {
+                 marqueeElement.innerHTML = `<p class="text-gray-500">Nenhum logo de cliente para exibir.</p>`;
+                 return;
+            }
+
+            marqueeElement.style.setProperty('--gap', '4rem');
+            const duration = Math.max(20, items.length * 4); 
+            marqueeElement.style.setProperty('--duration', `${duration}s`);
+
+            const displayItems = [...items, ...items]; 
+            let htmlContent = '';
+            
+            displayItems.forEach(item => {
+                const logoClass = item.color_style === 'invert' ? 'invert' : (item.color_style === 'grayscale' ? 'grayscale' : '');
+                
+                htmlContent += `
+                    <div class="flex-shrink-0 flex items-center justify-center">
+                        <img src="${item.url}" alt="${item.name || 'Logo Cliente'}" 
+                            class="client-marquee-logo ${logoClass}" 
+                            onerror="this.onerror=null;this.src='https://placehold.co/120x60/1f2937/ffffff?text=LOGO';"
+                        >
+                    </div>
+                `;
+            });
+            
+            marqueeElement.innerHTML = `
+                <div class="marquee-wrapper animate-marquee" style="animation-duration: ${duration}s;">
+                    ${htmlContent}
+                </div>
+                <div class="pointer-events-none absolute inset-y-0 left-0 w-1/12 bg-gradient-to-r from-gray-800/70"></div>
+                <div class="pointer-events-none absolute inset-y-0 right-0 w-1/12 bg-gradient-to-l from-gray-800/70"></div>
+            `;
+            
+            const wrapper = marqueeElement.querySelector('.marquee-wrapper');
+            if (wrapper) {
+                void wrapper.offsetWidth; 
+                wrapper.style.animationPlayState = 'running';
+            }
+        }
+
+
+        // --- 5. Funções de Salvamento (CRUD) ---
+
+        // Salva as configurações globais (Internal Function)
+        const _saveGlobalConfig = async function() {
+            const data = {};
+            const fields = [
+                'home_title', 'home_subtitle', 'clients_title', 'home_video_url', 'main_portfolio_video_url', 'logo_url', 'whatsapp_number', 'schedule_url', 'email',
+                'is_home_active', 'is_about_active', 'is_portfolio_active', 'is_services_active', 'is_testimonials_active', 'is_contact_active', 'is_schedule_active', 'is_clients_active',
+                'home_video_start_time' // NOVO CAMPO ADICIONADO
+            ];
+            
+            fields.forEach(field => {
+                const input = document.getElementById(field);
+                if (input) {
+                    // Trata números
+                    let value = input.value;
+                    if (input.type === 'number') {
+                        value = parseInt(value, 10) || 0;
+                    }
+
+                    data[field] = input.type === 'checkbox' ? input.checked : value;
+                }
+            });
+            
+            const statusElement = document.getElementById('autosaveStatusGlobal');
+            statusElement.textContent = "Salvando...";
+            statusElement.className = 'text-sm font-semibold mb-2 text-yellow-500';
+
+            try {
+                await setDoc(collections.config, data);
+                statusElement.textContent = "Salvo Automaticamente!";
+                statusElement.className = 'text-sm font-semibold mb-2 text-green-500';
+                setTimeout(() => statusElement.textContent = '', 2000);
+                
+                createNotification('success', 'Autosalvo', 'Configurações globais salvas automaticamente.'); 
+                
+                return true;
+            } catch (e) {
+                console.error("Erro ao salvar configuração global: ", e);
+                statusElement.textContent = "Erro ao Salvar!";
+                statusElement.className = 'text-sm font-semibold mb-2 text-red-500';
+                return false;
+            }
+        }
+
+        // Expõe a função de salvamento manual global
+        window.saveGlobalConfig = async function() {
+            await _saveGlobalConfig(); 
+        }
+        
+        const debouncedSaveGlobal = debounce(_saveGlobalConfig, 1000);
+
+        // Salva as configurações "Sobre Nós" (Internal Function)
+        const _saveAboutConfig = async function() {
+            const data = {};
+            const fields = ['about_title', 'about_p1', 'about_p2', 'about_image_url'];
+            
+            fields.forEach(field => {
+                const input = document.getElementById(field);
+                if (input) data[field] = input.value;
+            });
+
+            const statusElement = document.getElementById('autosaveStatusAbout');
+            statusElement.textContent = "Salvando...";
+            statusElement.className = 'text-sm font-semibold mb-2 text-yellow-500';
+
+            try {
+                await setDoc(collections.about, data);
+                statusElement.textContent = "Salvo Automaticamente!";
+                statusElement.className = 'text-sm font-semibold mb-2 text-green-500';
+                setTimeout(() => statusElement.textContent = '', 2000);
+                
+                createNotification('success', 'Autosalvo', 'Configurações "Sobre Nós" salvas automaticamente.');
+                
+                return true;
+            } catch (e) {
+                console.error("Erro ao salvar configuração 'Sobre Nós': ", e);
+                statusElement.textContent = "Erro ao Salvar!";
+                statusElement.className = 'text-sm font-semibold mb-2 text-red-500';
+                return false;
+            }
+        }
+
+        // Expõe a função de salvamento manual About
+        window.saveAboutConfig = async function() {
+            await _saveAboutConfig();
+        }
+        
+        const debouncedSaveAbout = debounce(_saveAboutConfig, 1000);
+
+        // Adiciona um novo serviço
+        window.addService = async function() {
+            const name = document.getElementById('new_service_name').value;
+            const icon = getIconValue('new'); // Pega o valor usando o helper
+            const subtitle = document.getElementById('new_service_subtitle').value;
+            if (!name || !icon) { 
+                createNotification('error', 'Erro de Validação', 'Nome e Ícone são obrigatórios.'); 
+                return; 
+            }
+            
+            try {
+                await addDoc(collections.services, {
+                    name,
+                    icon,
+                    subtitle,
+                    is_active: true, 
+                    timestamp: Date.now()
+                });
+                createNotification('success', 'Sucesso', `Serviço "${name}" adicionado com sucesso!`);
+                document.getElementById('newServiceForm').reset();
+                // Limpa o preview e re-inicializa o estado dos inputs
+                setIconType('new', ''); 
+            } catch (e) {
+                console.error("Erro ao adicionar serviço: ", e);
+                createNotification('error', 'Erro', 'Erro ao adicionar serviço!');
+            }
+        }
+        
+        // Função para ativar/desativar serviço individual
+        window.toggleServiceActive = async function(id, isActive) {
+            try {
+                const docRef = doc(db, PUBLIC_PATH + 'services', id);
+                await updateDoc(docRef, { is_active: isActive });
+                createNotification('info', 'Status Atualizado', `Serviço ${isActive ? 'ativado' : 'desativado'} com sucesso.`);
+            } catch (e) {
+                console.error("Erro ao alternar status do serviço: ", e);
+                createNotification('error', 'Erro', 'Erro ao alternar status do serviço!');
+            }
+        }
+
+        // Adiciona um item ao portfólio
+        window.addPortfolioItem = async function() {
+            const url = document.getElementById('new_portfolio_url').value;
+            const ratio = document.getElementById('new_portfolio_ratio').value;
+            if (!url) { 
+                createNotification('error', 'Erro de Validação', 'URL da Mídia é obrigatória.');
+                return; 
+            }
+
+            // Define o campo 'order' para ser um valor alto (para aparecer no final)
+            const maxOrder = Math.max(...Array.from(document.querySelectorAll('#portfolioList [data-order]')).map(el => parseInt(el.dataset.order, 10)), 0);
+            const newOrder = maxOrder + 10;
+
+            try {
+                await addDoc(collections.portfolio, {
+                    url,
+                    ratio,
+                    order: newOrder, // Novo campo de ordem
+                    timestamp: Date.now()
+                });
+                createNotification('success', 'Sucesso', 'Mídia adicionada ao Portfólio!');
+                document.getElementById('newPortfolioForm').reset();
+            } catch (e) {
+                console.error("Erro ao adicionar mídia: ", e);
+                createNotification('error', 'Erro', 'Erro ao adicionar mídia!');
+            }
+        }
+        
+        // Funções de confirmação para edição (manter prompt para os demais por simplicidade)
+        window.editPortfolioItemConfirmation = async function(id, currentUrl, currentRatio) {
+             const newUrl = prompt("Editar URL da Mídia:", currentUrl);
+             const newRatio = prompt("Editar Proporção (16/9, 9/16, etc.):", currentRatio);
+
+             if (newUrl === null || newRatio === null) return; 
+             if (!newUrl) {
+                  createNotification('error', 'Erro', 'URL não pode ser vazia.');
+                  return;
+             }
+             
+             try {
+                 const docRef = doc(db, PUBLIC_PATH + 'portfolio', id);
+                 await updateDoc(docRef, { url: newUrl, ratio: newRatio });
+                 createNotification('success', 'Sucesso', 'Item do Portfólio atualizado!');
+             } catch (e) {
+                 console.error("Erro ao atualizar item: ", e);
+                 createNotification('error', 'Erro', 'Falha ao atualizar o item!');
+             }
+        }
+        
+        window.editTestimonialConfirmation = async function(id, currentQuote, currentName, currentTitle, currentImageUrl) {
+             const newQuote = prompt("Editar Citação:", currentQuote);
+             const newName = prompt("Editar Nome do Cliente:", currentName);
+             const newTitle = prompt("Editar Cargo/Empresa:", currentTitle);
+             const newImageUrl = prompt("Editar URL da Imagem:", currentImageUrl);
+
+             if (newQuote === null || newName === null) return; 
+             if (!newQuote || !newName) {
+                  createNotification('error', 'Erro', 'Citação e Nome não podem ser vazios.');
+                  return;
+             }
+
+             try {
+                 const docRef = doc(db, PUBLIC_PATH + 'testimonials', id);
+                 await updateDoc(docRef, { 
+                     quote: newQuote, 
+                     name: newName, 
+                     title: newTitle, 
+                     image_url: newImageUrl 
+                 });
+                 createNotification('success', 'Sucesso', 'Depoimento atualizado!');
+             } catch (e) {
+                 console.error("Erro ao atualizar depoimento: ", e);
+                 createNotification('error', 'Erro', 'Falha ao atualizar depoimento!');
+             }
+        }
+
+        // Adiciona um novo depoimento
+        window.addTestimonial = async function() {
+            const quote = document.getElementById('new_test_quote').value;
+            const name = document.getElementById('new_test_name').value;
+            const title = document.getElementById('new_test_title').value;
+            const image_url = document.getElementById('new_test_image').value;
+            
+            if (!quote || !name) { 
+                createNotification('error', 'Erro de Validação', 'Citação e Nome do Cliente são obrigatórios.');
+                return; 
+            }
+
+            try {
+                await addDoc(collections.testimonials, {
+                    quote,
+                    name,
+                    title,
+                    image_url,
+                    timestamp: Date.now()
+                });
+                createNotification('success', 'Sucesso', 'Depoimento adicionado com sucesso!');
+                document.getElementById('newTestimonialForm').reset();
+            } catch (e) {
+                console.error("Erro ao adicionar depoimento: ", e);
+                createNotification('error', 'Erro', 'Erro ao adicionar depoimento!');
+            }
+        }
+        
+        // NOVO: Adiciona um novo cliente/logo
+        window.addClient = async function() {
+            const url = document.getElementById('new_client_url').value;
+            const name = document.getElementById('new_client_name').value;
+            // ORDEM: Não é lida do input, é calculada
+            const style = document.getElementById('new_client_style').value;
+            
+            if (!url) { 
+                createNotification('error', 'Erro de Validação', 'URL do Logo é obrigatória.'); 
+                return; 
+            }
+            
+            // NOVO: Calcula a próxima ordem
+            const maxOrder = Math.max(...Array.from(document.querySelectorAll('#clientsList [data-order]')).map(el => parseInt(el.dataset.order, 10)), 0);
+            const newOrder = maxOrder + 10;
+
+
+            try {
+                await addDoc(collections.clients, {
+                    url,
+                    name,
+                    order: newOrder, // USANDO ORDEM CALCULADA
+                    color_style: style,
+                    timestamp: Date.now()
+                });
+                createNotification('success', 'Sucesso', `Logo de cliente adicionado (${name || 'Sem Nome'})!`);
+                document.getElementById('newClientForm').reset();
+                updateClientLogoPreview('new_client_url', 'newClientLogoPreview'); 
+            } catch (e) {
+                console.error("Erro ao adicionar cliente: ", e);
+                createNotification('error', 'Erro', 'Erro ao adicionar logo de cliente!'); 
+            }
+        }
+        
+        window.editClientConfirmation = async function(id, currentUrl, currentName, currentOrder, currentStyle) {
+             const newUrl = prompt("Editar URL do Logo:", currentUrl);
+             const newName = prompt("Editar Nome do Cliente:", currentName);
+             // REMOVIDO: const newOrderStr = prompt("Editar Ordem de Exibição (Número):", currentOrder);
+             let newStyle = prompt("Editar Estilo (normal, invert ou grayscale):", currentStyle);
+             
+             if (newUrl === null || newName === null) return; 
+             
+             // const newOrder = parseInt(newOrderStr, 10);
+             if (!newUrl) {
+                  createNotification('error', 'Erro', 'URL não pode ser vazia.');
+                  return;
+             }
+             if (!['normal', 'invert', 'grayscale'].includes(newStyle)) newStyle = currentStyle;
+
+             try {
+                 const docRef = doc(db, PUBLIC_PATH + 'clients', id);
+                 await updateDoc(docRef, { 
+                     url: newUrl, 
+                     name: newName, 
+                     // ORDEM MANTIDA - Apenas arrasto altera a ordem
+                     color_style: newStyle
+                 });
+                 createNotification('success', 'Sucesso', `Logo de cliente atualizado (${newName || 'Sem Nome'})!`);
+             } catch (e) {
+                 console.error("Erro ao atualizar cliente: ", e);
+                 createNotification('error', 'Erro', 'Falha ao atualizar logo de cliente!');
+             }
+        }
+
+        // Função Genérica de Exclusão com Modal
+        window.deleteItemConfirmation = function(id, collectionName, displayName) {
+            const action = () => window.deleteItem(id, collectionName);
+            showConfirmationModal(`Tem certeza que deseja excluir permanentemente "${displayName}"? Esta ação não pode ser desfeita.`, action);
+        }
+
+        window.deleteItem = async function(id, collectionName) {
+            try {
+                const docRef = doc(db, PUBLIC_PATH + collectionName, id);
+                await deleteDoc(docRef);
+                createNotification('success', 'Excluído!', `Item excluído com sucesso da coleção ${collectionName}.`);
+            } catch (e) {
+                console.error(`Erro ao excluir item de ${collectionName}: `, e);
+                createNotification('error', 'Erro', `Falha ao excluir item. Verifique o console.`);
+            }
+        }
+        
+        // --- 6. Lógica de Preview de Ícone (Serviços) ---
+        // Novo: Função para alternar a visibilidade dos campos de ícone (select, text, url)
+        window.toggleIconInputs = function(type) {
+            const selector = `input[name="icon_type_${type}"]:checked`;
+            const selectedType = document.querySelector(selector)?.value || 'select';
+
+            document.getElementById(`icon_input_select_${type}`).classList.add('hidden');
+            document.getElementById(`icon_input_text_${type}`).classList.add('hidden');
+            document.getElementById(`icon_input_url_${type}`).classList.add('hidden');
+
+            // Remove 'required' de todos os campos para evitar conflito
+            document.getElementById(`${type}_service_icon_select`).removeAttribute('required');
+            document.getElementById(`${type}_service_icon_text`).removeAttribute('required');
+            document.getElementById(`${type}_service_icon_url`).removeAttribute('required');
+
+            let activeInputId;
+
+            if (selectedType === 'select') {
+                activeInputId = `${type}_service_icon_select`;
+                document.getElementById(`icon_input_select_${type}`).classList.remove('hidden');
+            } else if (selectedType === 'text') {
+                activeInputId = `${type}_service_icon_text`;
+                document.getElementById(`icon_input_text_${type}`).classList.remove('hidden');
+            } else if (selectedType === 'url') {
+                activeInputId = `${type}_service_icon_url`;
+                document.getElementById(`icon_input_url_${type}`).classList.remove('hidden');
+            }
+            
+            // Define 'required' apenas no campo ativo e atualiza a prévia
+            if (activeInputId) {
+                document.getElementById(activeInputId).setAttribute('required', true);
+                window.updateIconPreview(activeInputId, `${type}IconPreview`);
+            }
+        }
+
+        window.updateIconPreview = function(inputId, previewId) {
+            const input = document.getElementById(inputId);
+            // O contêiner agora é o div que envolve <i> ou <img>
+            const previewContainer = document.getElementById(`${previewId}Container`);
+            
+            if (!input || !previewContainer) return;
+
+            const iconValue = input.value.trim();
+            
+            // Limpa o conteúdo anterior
+            previewContainer.innerHTML = ''; 
+
+            if (!iconValue) {
+                previewContainer.innerHTML = `<i class="text-blue-400 text-3xl"></i>`; // Estado vazio
+                return;
+            }
+
+            // Se for uma URL (começa com http), renderiza como imagem
+            if (iconValue.startsWith('http')) {
+                previewContainer.innerHTML = `
+                    <img src="${iconValue}" alt="Prévia do Ícone" 
+                        class="h-full w-auto object-contain" 
+                        onerror="this.parentElement.innerHTML = '<i class=\\"text-red-400 text-3xl fas fa-exclamation-circle\\"></i>'">
+                `;
+            } 
+            // Caso contrário, trata como classe Font Awesome (do select ou do texto)
+            else {
+                previewContainer.innerHTML = `<i id="${previewId}" class="text-blue-400 text-3xl ${iconValue}"></i>`;
+            }
+        }
+
+        // --- 7. Lógica de Preview de Vídeo Principal (Home) ---
+        window.updateHomeVideoPreview = function() {
+            const input = document.getElementById('home_video_url');
+            const startTimeInput = document.getElementById('home_video_start_time');
+            const container = document.getElementById('homeVideoPreviewContainer');
+            
+            if (input && container) {
+                const videoUrl = input.value.trim();
+                const startTime = parseInt(startTimeInput.value, 10) || 0; // Pega o novo valor
+
+                if (videoUrl) {
+                    // Adiciona o parâmetro #t= para iniciar em um segundo específico
+                    const timeParam = startTime > 0 ? `#t=${startTime}` : '';
+                    
+                    container.innerHTML = `
+                        <video class="w-full h-full object-cover" src="${videoUrl}${timeParam}" playsinline muted loop autoplay onerror="this.parentElement.innerHTML = '<p class=\\"text-red-400 text-sm\\">Erro ao carregar vídeo.</p>'"></video>
+                    `;
+                    container.querySelector('video').currentTime = startTime; // Tenta forçar o start time no JS
+                    container.querySelector('video').play().catch(e => {
+                        console.log('Home video preview autoplay blocked.');
+                    });
+                } else {
+                    container.innerHTML = `<p class="text-gray-500 text-sm">Prévia do Vídeo Principal (Mudo/Loop)</p>`;
+                }
+            }
+        }
+        
+        // --- 8. Lógica de Preview de Vídeo Destaque Portfólio ---
+        window.updateMainPortfolioVideoPreview = function() {
+            const input = document.getElementById('main_portfolio_video_url');
+            const container = document.getElementById('mainPortfolioVideoPreviewContainer');
+            
+            if (input && container) {
+                const videoUrl = input.value.trim();
+                
+                if (videoUrl) {
+                    container.innerHTML = `
+                        <video class="w-full h-full object-cover" src="${videoUrl}" playsinline muted loop autoplay onerror="this.parentElement.innerHTML = '<p class=\\"text-red-400 text-sm\\">Erro ao carregar vídeo.</p>'"></video>
+                    `;
+                    container.querySelector('video').play().catch(e => {
+                        console.log('Main portfolio video preview autoplay blocked.');
+                    });
+                } else {
+                    container.innerHTML = `<p class="text-gray-500 text-sm">Prévia do Vídeo Destaque Portfólio (Mudo/Loop)</p>`;
+                }
+            }
+        }
+
+        // --- 9. Lógica de Preview de Imagem (Geral: Logo e Sobre Nós) ---
+        window.updateImagePreview = function(inputId, imgId, placeholderId) {
+            const input = document.getElementById(inputId);
+            const img = document.getElementById(imgId);
+            const placeholder = document.getElementById(placeholderId);
+            
+            if (input && img && placeholder) {
+                const imageUrl = input.value.trim();
+                
+                if (imageUrl) {
+                    img.src = imageUrl;
+                    img.style.display = 'block';
+                    placeholder.style.display = 'none';
+
+                    img.onerror = () => {
+                        img.style.display = 'none';
+                        placeholder.style.display = 'block';
+                        img.src = ''; 
+                        createNotification('error', 'Erro de Imagem', `Falha ao carregar a imagem da URL para ${inputId}.`);
+                    };
+                } else {
+                    img.style.display = 'none';
+                    placeholder.style.display = 'block';
+                    img.src = '';
+                }
+            }
+        }
+        
+        // Lógica de Preview de Logo do Cliente
+        window.updateClientLogoPreview = function(inputId, imgId) {
+            const input = document.getElementById(inputId);
+            const img = document.getElementById(imgId);
+            const container = img.parentElement;
+            const placeholder = container.querySelector('p');
+            const style = document.getElementById('new_client_style').value;
+
+            if (input && img) {
+                const imageUrl = input.value.trim();
+                
+                img.classList.remove('invert', 'grayscale');
+                if (style === 'invert') {
+                    img.classList.add('invert');
+                } else if (style === 'grayscale') {
+                    img.classList.add('grayscale');
+                }
+                
+                if (imageUrl) {
+                    img.src = imageUrl;
+                    img.style.display = 'block';
+                    placeholder.style.display = 'none';
+
+                    img.onerror = () => {
+                        img.style.display = 'none';
+                        placeholder.style.display = 'block';
+                        img.src = ''; 
+                    };
+                } else {
+                    img.style.display = 'none';
+                    placeholder.style.display = 'block';
+                    img.src = '';
+                }
+            }
+        }
+        
+        // --- DRAG AND DROP (DnD) LÓGICA GENERALIZADA ---
+        let draggedEl = null;
+        let draggedCollection = null;
+        const DRAGGABLE_SELECTOR = '.video-card-admin, .client-card-admin';
+        
+        // Função de atualização em lote da ordem no Firestore (GENERALIZADA)
+        async function updateCollectionOrder(itemsToUpdate, collectionName) {
+            const collectionRef = collection(db, PUBLIC_PATH + collectionName);
+            const batch = writeBatch(db);
+            
+            try {
+                itemsToUpdate.forEach(item => {
+                    const docRef = doc(collectionRef, item.id);
+                    batch.update(docRef, { order: item.order });
+                });
+                await batch.commit();
+                createNotification('success', 'Ordem Salva', `A ordem de ${collectionName === 'portfolio' ? 'Portfólio' : 'Clientes'} foi salva no Firebase.`);
+            } catch (e) {
+                console.error(`Erro ao salvar ordem de ${collectionName}: `, e);
+                createNotification('error', 'Erro de Ordem', 'Falha ao salvar a nova ordem.');
+            }
+        }
+
+        window.handleDragStart = function(e) {
+            const card = e.target.closest(DRAGGABLE_SELECTOR);
+            if (card) {
+                draggedEl = card;
+                draggedCollection = card.dataset.collection; // Salva a coleção
+                e.dataTransfer.effectAllowed = 'move';
+                e.dataTransfer.setData('text/html', draggedEl.innerHTML); 
+                setTimeout(() => draggedEl.classList.add('dragging'), 0);
+            }
+        };
+
+        window.handleDragOver = function(e) {
+            e.preventDefault(); 
+            e.dataTransfer.dropEffect = 'move';
+
+            if (draggedEl) {
+                // Certifica-se de que estamos arrastando para um elemento da mesma coleção/lista
+                const list = draggedEl.parentElement;
+                const targetEl = e.target.closest(DRAGGABLE_SELECTOR);
+
+                if (targetEl && targetEl !== draggedEl && targetEl.parentElement === list) {
+                    const children = Array.from(list.children);
+                    const draggedIndex = children.indexOf(draggedEl);
+                    const targetIndex = children.indexOf(targetEl);
+
+                    if (draggedIndex > targetIndex) {
+                        list.insertBefore(draggedEl, targetEl);
+                    } else {
+                        list.insertBefore(draggedEl, targetEl.nextSibling);
+                    }
+                }
+            }
+        };
+        
+        window.handleDragLeave = function(e) { /* Lógica de leave */ };
+
+        window.handleDrop = function(e) {
+            e.preventDefault();
+            if (!draggedEl) return;
+            
+            draggedEl.classList.remove('dragging');
+            
+            const list = draggedEl.parentElement;
+            const collectionName = draggedEl.dataset.collection;
+
+            if (list.id === 'portfolioList' || list.id === 'clientsList') {
+                const newOrder = Array.from(list.children).map((el, index) => ({
+                    id: el.dataset.id,
+                    order: (index + 1) * 10 // Atribui a nova ordem com incrementos de 10
+                }));
+                
+                // Salva a nova ordem no Firebase
+                updateCollectionOrder(newOrder, collectionName);
+            }
+            draggedEl = null;
+            draggedCollection = null;
+        };
+
+        // Lógica Touch (Mobile) - GENERALIZADA
+        
+        let touchStartPos = { x: 0, y: 0 };
+        
+        window.handleTouchStart = function(e) {
+             const targetCard = e.target.closest(DRAGGABLE_SELECTOR);
+             if (!targetCard) return;
+             
+             e.preventDefault(); 
+             
+             draggedEl = targetCard;
+             draggedCollection = targetCard.dataset.collection;
+             
+             const touch = e.touches[0];
+             touchStartPos = { x: touch.clientX, y: touch.clientY };
+             
+             draggedEl.classList.add('dragging');
+             
+             document.addEventListener('touchmove', handleTouchMove, { passive: false });
+             document.addEventListener('touchend', handleTouchEnd);
+        };
+        
+        window.handleTouchMove = function(e) {
+             if (!draggedEl) return;
+             e.preventDefault(); 
+
+             const touch = e.touches[0];
+             
+             // Move o elemento visualmente
+             draggedEl.style.position = 'absolute';
+             draggedEl.style.zIndex = 1000;
+             draggedEl.style.left = `${touch.clientX - draggedEl.offsetWidth / 2}px`;
+             draggedEl.style.top = `${touch.clientY - draggedEl.offsetHeight / 2}px`;
+             
+             // Determina o novo alvo
+             const list = draggedEl.parentElement;
+             const targetCard = document.elementFromPoint(touch.clientX, touch.clientY)?.closest(DRAGGABLE_SELECTOR);
+             
+             if (targetCard && targetCard !== draggedEl && targetCard.parentElement === list) {
+                 const children = Array.from(list.children);
+                 const draggedIndex = children.indexOf(draggedEl);
+                 const targetIndex = children.indexOf(targetCard);
+                 
+                 if (draggedIndex > targetIndex) {
+                     list.insertBefore(draggedEl, targetCard);
+                 } else {
+                     list.insertBefore(draggedEl, targetCard.nextSibling);
+                 }
+             }
+        };
+
+        window.handleTouchEnd = function(e) {
+            if (!draggedEl) return;
+            
+            document.removeEventListener('touchmove', handleTouchMove);
+            document.removeEventListener('touchend', handleTouchEnd);
+            
+            // Reseta estilos
+            draggedEl.classList.remove('dragging');
+            draggedEl.style.position = '';
+            draggedEl.style.zIndex = '';
+            draggedEl.style.left = '';
+            draggedEl.style.top = '';
+
+            const list = draggedEl.parentElement;
+            const collectionName = draggedEl.dataset.collection;
+
+            if (list.id === 'portfolioList' || list.id === 'clientsList') {
+                const newOrder = Array.from(list.children).map((el, index) => ({
+                    id: el.dataset.id,
+                    order: (index + 1) * 10
+                }));
+                
+                updateCollectionOrder(newOrder, collectionName);
+            }
+            draggedEl = null;
+            draggedCollection = null;
+        };
+
+        // Função de Setup (GENERALIZADA)
+        window.setupDnDListeners = function() {
+            // Seleciona todos os itens que são arrastáveis (vídeos e logos)
+            const items = document.querySelectorAll(DRAGGABLE_SELECTOR); 
+            items.forEach(item => {
+                // Adiciona listeners para Drag and Drop (Mouse)
+                item.removeEventListener('dragstart', handleDragStart);
+                item.addEventListener('dragstart', handleDragStart);
+                
+                // Adiciona suporte básico para toque (simulação de DnD para Mobile)
+                item.removeEventListener('touchstart', handleTouchStart);
+                item.addEventListener('touchstart', handleTouchStart, { passive: false });
+            });
+        };
+
+
+        // --- 10. Configuração dos Listeners de Autosave ---
+        function setupAutosaveListeners() {
+            // Global Config Listeners
+            const globalForm = document.getElementById('globalConfigForm');
+            if (globalForm) {
+                globalForm.querySelectorAll('input, textarea, select').forEach(input => {
+                    const eventType = input.type === 'checkbox' ? 'change' : 'input';
+                    input.addEventListener(eventType, debouncedSaveGlobal);
+                });
+            }
+
+            // About Config Listeners
+            const aboutForm = document.getElementById('aboutConfigForm');
+            if (aboutForm) {
+                aboutForm.querySelectorAll('input, textarea').forEach(input => {
+                    input.addEventListener('input', debouncedSaveAbout);
+                });
+            }
+            
+            // Adiciona o listener de input para atualização em tempo real (Previews)
+            document.addEventListener('input', function(event) {
+                if (event.target.id === 'home_video_url' || event.target.id === 'home_video_start_time') {
+                    window.updateHomeVideoPreview();
+                } else if (event.target.id === 'main_portfolio_video_url') {
+                    window.updateMainPortfolioVideoPreview();
+                } else if (event.target.id === 'logo_url') {
+                    window.updateImagePreview('logo_url', 'logoPreview', 'logoPlaceholder');
+                } else if (event.target.id === 'about_image_url') {
+                    window.updateImagePreview('about_image_url', 'aboutImagePreview', 'aboutImagePreviewPlaceholder');
+                }
+            });
+            
+            // Listener para fechar modais com ESC
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    const editModal = document.getElementById('serviceEditModal');
+                    const confirmModal = document.getElementById('confirmationModal');
+                    
+                    if (editModal && editModal.style.display === 'flex') {
+                         window.closeServiceEditModal();
+                    } else if (confirmModal && confirmModal.style.display === 'flex') {
+                        window.cancelConfirmation();
+                    }
+                }
+            });
+        }
+
+        // Chamada de inicialização
+        initializeFirebase();
+
+    </script>
+</body>
+</html>
