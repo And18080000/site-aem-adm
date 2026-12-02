@@ -65,7 +65,8 @@ function migrateHighlights(doc){
  if(legacySites){
   doc.aemsites=structuredClone(initial.aemsites);
   if(currentSites.ativo===false)doc.aemsites.ativo=false;
-  if(currentSites.destino)doc.aemsites.destino=currentSites.destino;
+  Object.assign(doc.aemsites,currentSites);
+  if(Array.isArray(currentSites.ofertas))doc.aemsites.solucoes=currentSites.ofertas.map(item=>({...item}));
  }else{
   doc.aemsites={...structuredClone(initial.aemsites),...currentSites};
   for(const key of ['solucoes','segmentos','diferenciais'])if(!Array.isArray(doc.aemsites[key]))doc.aemsites[key]=structuredClone(initial.aemsites[key]);
@@ -92,7 +93,7 @@ function isVideo(value){
 
 let draft=structuredClone(initial),version=0,tab='overview',busy=false,dirty=false;
 const $=s=>document.querySelector(s),el=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt)n.textContent=txt;return n};
-const labels={transicao:'Transição entre A&M Vídeos e A&M Sites',alinhamento:'Alinhamento da abertura',colunas:'Colunas de soluções no computador',destino:'Link do botão de orçamento (opcional)',ofertas:'Soluções oferecidas',menuServicos:'Menu · Serviços',menuSegmentos:'Menu · Segmentos',menuDiferenciais:'Menu · Diferenciais',menuContato:'Menu · Contato',voltarLabel:'Botão de volta para A&M Vídeos',heroImagem:'Imagem da abertura',solucaoLegenda:'Legenda · solução completa',solucaoTitulo:'Título · presença digital',solucaoTexto:'Texto · presença digital',solucaoImagem:'Imagem · presença digital',solucoes:'Serviços da A&M Sites',segmentosTitulo:'Título · segmentos',segmentosTexto:'Texto · segmentos',segmentos:'Segmentos atendidos',diferenciaisTitulo:'Título · diferenciais',diferenciais:'Diferenciais',ctaTitulo:'Título · chamada final',ctaTexto:'Texto · chamada final',ctaAcao:'Texto do botão final',ctaDestino:'Link do botão final (opcional)',ctaImagem:'Imagem · chamada final',clipes:'Vídeos verticais',logo:'Logo da marca',sites:'Endereço do A&M Sites',agenda:'Agendamento',stream:'A&M Streaming',termos:'Termos de uso',privacidade:'Política de privacidade',ativo:'Exibir no site',inicioVideo:'Início do vídeo (segundos)',legenda:'Legenda',titulo:'Título',texto:'Texto',imagem:'Imagem',video:'Vídeo',destaque:'Trecho em itálico',numeros:'Indicadores',clientes:'Marcas atendidas',etapas:'Etapas',itens:'Itens',acao:'Texto do botão',icone:'Ícone personalizado',evento:'Título de eventos',subtitulo:'Subtítulo',descricao:'Descrição',fotoEvento:'Foto do evento',galeria:'Galeria de vídeos',aulas:'Prévias de cursos',equipe:'Equipe',locais:'Locais',nome:'Nome',valor:'Valor',cargo:'Cargo',whatsapp:'WhatsApp com país e DDD',email:'E-mail',formato:'Formato'};
+const labels={site:'Site ou Instagram da empresa (opcional)',transicao:'Transição entre A&M Vídeos e A&M Sites',alinhamento:'Alinhamento da abertura',colunas:'Colunas de soluções no computador',destino:'Link do botão de orçamento (opcional)',ofertas:'Soluções oferecidas',menuServicos:'Menu · Serviços',menuSegmentos:'Menu · Segmentos',menuDiferenciais:'Menu · Diferenciais',menuContato:'Menu · Contato',voltarLabel:'Botão de volta para A&M Vídeos',heroImagem:'Imagem da abertura',solucaoLegenda:'Legenda · solução completa',solucaoTitulo:'Título · presença digital',solucaoTexto:'Texto · presença digital',solucaoImagem:'Imagem · presença digital',solucoes:'Serviços da A&M Sites',segmentosTitulo:'Título · segmentos',segmentosTexto:'Texto · segmentos',segmentos:'Segmentos atendidos',diferenciaisTitulo:'Título · diferenciais',diferenciais:'Diferenciais',ctaTitulo:'Título · chamada final',ctaTexto:'Texto · chamada final',ctaAcao:'Texto do botão final',ctaDestino:'Link do botão final (opcional)',ctaImagem:'Imagem · chamada final',clipes:'Vídeos verticais',logo:'Logo da marca',sites:'Endereço do A&M Sites',agenda:'Agendamento',stream:'A&M Streaming',termos:'Termos de uso',privacidade:'Política de privacidade',ativo:'Exibir no site',inicioVideo:'Início do vídeo (segundos)',legenda:'Legenda',titulo:'Título',texto:'Texto',imagem:'Imagem',video:'Vídeo',destaque:'Trecho em itálico',numeros:'Indicadores',clientes:'Marcas atendidas',etapas:'Etapas',itens:'Itens',acao:'Texto do botão',icone:'Ícone personalizado',evento:'Título de eventos',subtitulo:'Subtítulo',descricao:'Descrição',fotoEvento:'Foto do evento',galeria:'Galeria de vídeos',aulas:'Prévias de cursos',equipe:'Equipe',locais:'Locais',nome:'Nome',valor:'Valor',cargo:'Cargo',whatsapp:'WhatsApp com país e DDD',email:'E-mail',formato:'Formato'};
 const templates={ofertas:{nome:'',texto:'',ativo:true},solucoes:{nome:'',texto:'',simbolo:'web',icone:'',ativo:true},segmentos:{nome:'',imagem:'',ativo:true},diferenciais:{nome:'',texto:'',simbolo:'spark',icone:'',ativo:true},clipes:{nome:'',imagem:'',video:''},numeros:{valor:'',legenda:''},clientes:{nome:'',imagem:'',ativo:true},etapas:{nome:'',texto:''},galeria:{nome:'',video:'',formato:'16/9',ativo:true},aulas:{nome:'',imagem:'',video:'',ativo:true},locais:{nome:''}};
 const tpl=(k)=>templates[k]||(tab==='depoimentos'?{nome:'',cargo:'',texto:'',imagem:'',ativo:true}:{nome:'',texto:'',acao:'Solicitar proposta',icone:'',ativo:true});
 const say=msg=>$('#feedback').textContent=msg;
@@ -1045,7 +1046,7 @@ function openItem(key,list,index,trigger){
  const parked=[...parkedItems].find(item=>item.list===list&&index>=0&&item.original===list[index]);
  if(parked){parked.trigger=trigger;showItem(parked);return}
  const value=structuredClone(index<0?tpl(key):list[index]);
- if(key==='clientes')value.imagem??='';
+ if(key==='clientes'){value.imagem??='';value.site??='';}
  if(tab==='servicos')value.simbolo??='photo';
  showItem({section:tab,key,list,index,original:list[index],value,trigger});
 }
@@ -1131,6 +1132,32 @@ function transitionName(value){
  const map={'fade-black':'Esmaecer para preto · Fade out / Fade in',dissolve:'Dissolver suave',flash:'Flash branco',blur:'Desfoque cinematográfico','slide-left':'Cortina lateral','slide-up':'Cortina vertical',iris:'Íris / lente',film:'Corte de filme A&M'};
  return map[value]||map['fade-black'];
 }
+async function publishTransition(chosen,section){
+ const account=credentials;
+ if(!account)throw Error('Conecte o painel ao R2 para publicar a transição.');
+ while(saving||busy||deletingKey)await new Promise(resolve=>setTimeout(resolve,150));
+ if(credentials!==account||section!==draft.aemsites)throw Error('A conexão ou o rascunho mudou. Abra novamente a seção A&M Sites.');
+ if(conflict)throw Error('Há outra versão no R2. Reconecte o painel para carregar a publicação atual.');
+ if(!published?.document){
+  section.transicao=chosen;edit();clearTimeout(timer);await flush();
+  if(published?.document?.aemsites?.transicao!==chosen)throw Error($('#feedback').textContent||'A primeira publicação ainda está pendente.');
+  return;
+ }
+ saving=true;
+ try{
+  if(published.document.aemsites?.transicao!==chosen){
+   const next={...published,version:published.version+1,publication:crypto.randomUUID(),
+    document:{...published.document,aemsites:{...published.document.aemsites,transicao:chosen}}};
+   catalogTag=await writeGalleryRevision(next,catalogTag);
+   published=next;version=next.version;
+   try{localStorage.setItem('aem-catalog-published',next.publication)}catch{}
+  }
+  section.transicao=chosen;localCopy();
+ }catch(error){
+  if(error.status===412&&error.key===catalogKey){conflict=true;throw Error('Outro painel atualizou o catálogo. Reconecte para carregar a versão atual.')}
+  throw error;
+ }finally{saving=false;if(dirty)scheduleSave()}
+}
 function transitionSaveField(section){
  const valid=['fade-black','dissolve','flash','blur','slide-left','slide-up','iris','film'];
  const saved=valid.includes(section.transicao)?section.transicao:'fade-black';
@@ -1140,24 +1167,24 @@ function transitionSaveField(section){
  const options=[['Esmaecer para preto · Fade out / Fade in','fade-black'],['Dissolver suave','dissolve'],['Flash branco','flash'],['Desfoque cinematográfico','blur'],['Cortina lateral','slide-left'],['Cortina vertical','slide-up'],['Íris / lente','iris'],['Corte de filme A&M','film']];
  for(const [text,value] of options)select.add(new Option(text,value));
  select.value=saved;
- const current=el('small','note','Salva no site: '+transitionName(saved));
+ const publishedLabel=()=>published?.document?'Salva no site: '+transitionName(published.document.aemsites?.transicao):'Publicação ainda não confirmada pelo R2.';
+ const current=el('small','note',publishedLabel());
  const status=el('small','status','Escolha uma opção, veja a prévia e clique em Salvar e aplicar.');
  const preview=action('Ver prévia',()=>previewTransition(select.value));
  const saveButton=action('Salvar e aplicar transição',async()=>{
   const chosen=valid.includes(select.value)?select.value:'fade-black';
   if(!credentials){status.className='status err';status.textContent='Conecte o painel ao R2 antes de publicar.';say('Conecte ao R2 para salvar a transição no site.');return}
   saveButton.disabled=true;status.className='status warn';status.textContent='Salvando e aplicando no site…';
-  section.transicao=chosen;edit();clearTimeout(timer);
-  await flush();
-  if(!dirty&&!conflict){
-   current.textContent='Salva no site: '+transitionName(chosen);
-   status.className='status ok';status.textContent='Transição salva e aplicada no site.';
-  }else{
-   status.className='status err';status.textContent='Não foi possível concluir a publicação. Verifique a mensagem do painel e tente novamente.';
-  }
-  saveButton.disabled=false;
+  select.disabled=true;
+  try{
+   await publishTransition(chosen,section);
+   current.textContent=publishedLabel();
+   status.className='status ok';status.textContent='Transição publicada no site.';
+  }catch(error){
+   current.textContent=publishedLabel();status.className='status err';status.textContent=error.message;
+  }finally{saveButton.disabled=false;select.disabled=false;}
  },'primary');
- select.oninput=()=>{previewTransition(select.value);status.className='status warn';status.textContent=select.value===section.transicao?'Esta opção já está salva no site.':'Prévia selecionada. Clique em Salvar e aplicar para publicar.'};
+ select.oninput=()=>{previewTransition(select.value);status.className='status warn';status.textContent=published?.document&&select.value===(published.document.aemsites?.transicao||'fade-black')?'Esta opção já está salva no site.':'Prévia selecionada. Clique em Salvar e aplicar para publicar.'};
  label.append(select);const row=el('div','row');row.append(preview,saveButton);box.append(label,current,row,status);return box;
 }
 function fields(obj,parent){
@@ -1770,65 +1797,4 @@ function languageEditor(panel){
    for(const s of items){
     const l=el('label','',s),field=el('textarea');field.value=get(s);field.lang=locale;field.dir='auto';field.placeholder='Tradução';field.rows=s.length>120?4:2;
     field.oninput=()=>{const m=map();if(field.value.trim())m[s]=field.value;else delete m[s];saveMap(m);progress()};
-    fields.set(s,field);l.append(field);group.append(l);
-   }
-   work.append(group);
-  }
-  progress();
- }
- search.oninput=()=>{options();show()};picker.onchange=show;options();show();
-}
-
-function appearanceEditor(panel){
- const sections={...names,geral:'Menu principal',portfolio:'Portfólio completo'};
- const choose=el('select'),label=el('label','','Seção do site');
- for(const [key,name] of Object.entries(sections))choose.add(new Option(name,key));
- choose.value=appearanceSection;choose.onchange=()=>{appearanceSection=choose.value;render()};
- label.append(choose);panel.append(label);
- const key=appearanceSection,options=draft.geral.aparencia?.[key]||{};
- function save(group,id,value){
-  const design=draft.geral.aparencia??={};
-  const settings=design[key]??={};const values=settings[group]??={};
-  if(value)values[id]=value;else delete values[id];
-  edit();
- }
- const colors=el('div','group');colors.append(el('h3','','Cores da seção'));
- for(const [id,name,baseColor] of [['bg','Fundo','#111827'],['text','Texto','#ffffff'],['title','Títulos','#ffffff'],['accent','Destaques e links','#63bfff'],['button','Fundo dos botões','#f6f5f2'],['buttonText','Texto dos botões','#12141a']]){
-  const row=el('div','row'),field=el('label','',name),input=el('input'),state=el('small','note');
-  input.type='color';input.style.cssText='width:4rem;height:2.5rem;padding:2px';input.value=options.colors?.[id]||baseColor;
-  state.textContent=options.colors?.[id]||'Padrão do site';input.oninput=()=>{state.textContent=input.value;save('colors',id,input.value)};
-  field.append(input);row.append(field,state,action('Restaurar padrão',()=>{save('colors',id,'');render()}));colors.append(row);
- }panel.append(colors);
- const texts=el('div','group');texts.append(el('h3','','Textos da seção'));
- if(names[key])texts.append(action('Editar conteúdo · '+names[key],()=>navigate(key)));
- for(const original of siteLabels[key]||[]){
-  const field=el('label','',original),input=el('input');input.value=options.copy?.[original]??original;
-  input.oninput=()=>save('copy',original,input.value===original?'':input.value);field.append(input);texts.append(field);
- }panel.append(texts);
-}
-function overview(panel){
- const grid=el('div','overview');for(const [label,value] of [['Seções visíveis',Object.values(draft).filter(x=>x.ativo===true).length],['Vídeos em destaque',draft.verticais.clipes.filter(x=>x.video||x.imagem).length],['Marcas atendidas',draft.historia.clientes.length]]){
-  const card=el('article');card.append(el('small','',label),el('strong','',String(value)));grid.append(card);
- }panel.append(grid);
- const chart=el('article','breakdown'),rows=[['Projetos',draft.projetos.galeria],['Marcas',draft.historia.clientes],['Serviços',draft.servicos.itens],['Depoimentos',draft.depoimentos.itens],['Prévias de cursos',draft.cursos.aulas],['Vídeos verticais',draft.verticais.clipes]];
- chart.append(el('h2','','Conteúdos por seção'),el('small','','Azul · visíveis na seção   /   Cinza · ocultos'));
- const max=Math.max(1,...rows.map(([,list])=>list.length));
- for(const [name,list] of rows){
-  const row=el('div','chart-row'),track=el('div','chart-track'),total=el('i'),visible=el('b');
-  const section={Projetos:'projetos',Marcas:'historia',Serviços:'servicos',Depoimentos:'depoimentos','Prévias de cursos':'cursos','Vídeos verticais':'verticais'}[name];
-  const count=on(draft[section])?list.filter(on).slice(0,section==='servicos'?4:Infinity).length:0;
-  total.style.width=list.length/max*100+'%';visible.style.width=(list.length?count/list.length*100:0)+'%';total.append(visible);track.append(total);
-  row.append(el('span','',name),track,el('strong','',count+' / '+list.length));chart.append(row)
- }panel.append(chart);
- const sections=Object.values(draft).filter(x=>typeof x.ativo==='boolean'),shown=sections.filter(on).length;
- const status=el('article','breakdown section-status'),donut=el('div','donut'),legend=el('div');
- donut.style.setProperty('--shown',shown/Math.max(1,sections.length)*100+'%');donut.append(el('strong','',String(shown)));
- legend.append(el('h2','','Visibilidade das seções'),el('small','',shown+' exibidas · '+(sections.length-shown)+' ocultas'));status.append(donut,legend);panel.append(status);
-}
-
-restoreDraft();migrateHighlights(draft);buildNav();let collapsed=innerWidth<=700;
-try{if(localStorage.getItem('aem-rail')!==null)collapsed=localStorage.getItem('aem-rail')==='1'}catch{}
-setCompact(collapsed);$('#toggle').onclick=()=>setCompact(!document.body.classList.contains('compact'));render();
-resumeConnection().catch(e=>say(e.message));
-window.addEventListener('online',()=>{if(credentials){scheduleSave(0);if(device&&!busy&&!saving&&!session&&!mediaJob&&!parkedItems.size)resumeConnection().catch(e=>say(e.message))}else resumeConnection().catch(e=>say(e.message))});
-</script></body></html>
+    fields.set(s,field)
